@@ -1,40 +1,88 @@
 # Example settings for instruments/bga244.py
-# SRS BGA244 binary gas analyzer, RS-232 via serial-to-Ethernet adapter.
+# SRS BGA244 / BGA244HP binary gas analyzer, RS-232 via a serial-to-Ethernet
+# adapter. Set the adapter port to raw TCP, 9600 8N1 (the analyzer's default),
+# RTS/CTS flow control.
 #
-# PVs per channel: {ch}_RI1 primary gas ratio, {ch}_RI2 secondary gas ratio,
-#                  {ch}_TI gas temperature, {ch}_PI pressure,
-#                  {ch}_NSOS normalized speed of sound, {ch}_BTI block temperature
+# PVs per channel {ch}:
+#   readings  {ch}_RI1, _RI2 primary/secondary gas concentration % (Binary mode)
+#             {ch}_Purity dW/W % (Purity mode), {ch}_Unc accuracy estimate %
+#             {ch}_TI gas temperature C, {ch}_PI analysis pressure psi
+#             {ch}_SOS, _NSOS measured / normalized speed of sound m/s
+#             {ch}_Status, {ch}_PSrc (pressure source), {ch}_GasP_Name, _GasS_Name
+#   controls  {ch}_Mode (Binary/Purity/Physical), {ch}_GasP, _GasS (CAS number,
+#             USER/<name>, or a common name like He3, He4, N2, Ar),
+#             {ch}_PSet user pressure psia
+#
+# The driver already sets these DESC/EGU/PREC values; they're listed so they
+# are easy to change. Keep EGU as is: the driver always queries in these units.
+# DESC is at most 40 characters. Alarm limits below are examples for He-3 in
+# He-4; severities for HIHI/HIGH/LOW/LOLO default to MAJOR/MINOR/MINOR/MAJOR.
 bga244:
   module: 'devices.instruments.bga244'
   autostart: True
   ip: '192.0.2.12'
   port: '4001'
-  timeout: 5
+  timeout: 2
   delay: 2
   channels:             # Single entry, used as the PV name prefix
     - BGA
   records:
+    # --- readings ---
     BGA_RI1:
-      DESC: 'Primary Gas Ratio'
-      PREC: 4
+      DESC: 'He-3 concentration'
       EGU: '%'
+      PREC: 4
+      LOW: 95           # MINOR below 95 %
+      LOLO: 90          # MAJOR below 90 %
     BGA_RI2:
-      DESC: 'Secondary Gas Ratio'
-      PREC: 4
+      DESC: 'He-4 concentration'
       EGU: '%'
+      PREC: 4
+    BGA_Purity:
+      DESC: 'Purity dW/W'
+      EGU: '%'
+      PREC: 4
+    BGA_Unc:
+      DESC: 'Estimated accuracy'
+      EGU: '%'
+      PREC: 4
     BGA_TI:
-      DESC: 'Gas Temperature'
-      PREC: 2
+      DESC: 'Gas temperature'
       EGU: 'C'
-    BGA_PI:
-      DESC: 'Analysis Pressure'
       PREC: 3
+      HIGH: 40          # MINOR above 40 C
+      HIHI: 65          # MAJOR above 65 C (analyzer alerts at 70 C)
+    BGA_PI:
+      DESC: 'Analysis pressure'
       EGU: 'psi'
-    BGA_NSOS:
-      DESC: 'Normalized Speed of Sound'
       PREC: 2
+    BGA_SOS:
+      DESC: 'Speed of sound'
       EGU: 'm/s'
-    BGA_BTI:
-      DESC: 'Block Temperature'
+      PREC: 3
+    BGA_NSOS:
+      DESC: 'Speed of sound at 20 C, 1 atm'
+      EGU: 'm/s'
+      PREC: 3
+    # --- status ---
+    BGA_Status:
+      DESC: 'Analyzer status'
+    BGA_PSrc:
+      DESC: 'Analysis pressure source'
+    BGA_GasP_Name:
+      DESC: 'Primary gas'
+    BGA_GasS_Name:
+      DESC: 'Secondary gas'
+    # --- controls ---
+    BGA_Mode:
+      DESC: 'Instrument mode'
+    BGA_GasP:
+      DESC: 'Primary gas (CAS, USER/name, or alias)'
+    BGA_GasS:
+      DESC: 'Secondary gas (CAS, USER/name, alias)'
+    BGA_PSet:
+      DESC: 'User pressure'
+      EGU: 'psia'
       PREC: 2
-      EGU: 'C'
+      DRVL: 0           # analyzer's operating range is 0-150 psia
+      DRVH: 150

@@ -50,6 +50,7 @@ passed to the new display, so set `CH` on the button or on its group.
 | `ls336.bob` | `ls336` (control loops) | `P`, `CH` |
 | `magnet.bob` | `cm4g_magnet` (4G and CS-4) | `P`, `CH` |
 | `hfc300.bob` | `hfc300` | `P`, `CH` |
+| `bga244.bob` | `bga244` (mode, gases, pressure) | `P`, `CH` |
 | `feedforward.bob` | `feedforward` (4 source rows) | `P`, `CH` |
 | `vaunix_lms.bob` | `vaunix_lms` | `P`, `CH` |
 | `zaber_motor.bob` | `zaber_motor` (4 preset rows) | `P`, `CH` |
@@ -76,7 +77,7 @@ them or copy one to add more.
 | `digital_in.bob` | `dat8130`, `dat8188` inputs, any boolIn | `CH`, `LABEL` | |
 | `level_probe.bob` | `dat8017_level` | `S1`–`S4` (sensors, top to bottom), `LABEL` | |
 | `laser_monitor.bob` | `dat8017_azurlight` | one per channel, defaults match `examples/dat8017_azurlight.yaml` | |
-| `bga244.bob` | `bga244` | `CH`, `LABEL` | |
+| `bga244.bob` | `bga244` | `CH`, `LABEL` | `bga244` |
 | `zaber_compact.bob` | `zaber_motor` | `CH`, `LABEL` | `zaber_motor` |
 | `surestep_compact.bob` | `dat8188_surestep` | `SPEED`, `RUN`, `DIR`, `EN`, `OUT`, `LABEL` | `surestep` |
 | `ioc_load.bob` | `ioc_load` | `LABEL` | |
