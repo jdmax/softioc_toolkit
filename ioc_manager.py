@@ -67,9 +67,7 @@ class IOCManager:
                                            ("Reset",'MINOR'),
                                            on_update_name=self.screen_update
                                            )
-            self.pvs[name+'_hb'] = builder.mbbOut(name+'_hb')
-            #setattr(self.pvs[name+'_hb'], 'HIGH', 10)
-            #setattr(self.pvs[name+'_hb'], 'LOW', 1)
+            self.pvs[name+'_hb'] = builder.aOut(name+'_hb')
             self.pvs[name].set(0)
         self.pv_all = builder.mbbOut('all',
                                        ("Stop",'MINOR'),
@@ -134,7 +132,7 @@ class IOCManager:
         name = pv_name.replace('_control', '')  # remove suffix from pv name to name screen
         if Screen(name).exists:
             subprocess.run(["screen","-XS",name,"kill"])
-            self.pvs[name].set(0)
+            self.pvs[name].set(0, process=False)
         if name in self.screens:
             del self.screens[name]
 
@@ -175,7 +173,7 @@ class IOCManager:
         try:
             t = await aioca.caget(f"{self.device_name}:{name}_time")
             now = datetime.datetime.now().timestamp()
-            self.pvs[name+'_hb'].set(int(now - float(t)))
+            self.pvs[name+'_hb'].set(now - float(t))
         except aioca.CANothing as e:
             print("Get error:", e, f"{self.device_name}:{name}_time")
 
@@ -209,7 +207,7 @@ class StartThread(Thread):
                         if match:
                             pvs.append(match.group(1))
                 self.parent.ioc_pvs[self.name] = pvs   # send the list of pvs back to manager
-                self.parent.pvs[self.name].set(1)
+                self.parent.pvs[self.name].set(1, process=False)
                 break
             time.sleep(1)
             elapsed += 1
