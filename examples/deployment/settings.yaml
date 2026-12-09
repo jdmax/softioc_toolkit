@@ -1,5 +1,6 @@
-# IOC device settings, YAML
-# With exception of 'general', each top level key defines a new ioc for that device
+# Example deployment settings for softioc_toolkit. Copy this file to the root of a
+# deployment repo and edit it; see the toolkit README, "Creating a new deployment".
+# With the exception of 'general', each top-level key defines one IOC for that device.
 general:
   prefix: MYLAB
   log_dir: 'logs'   # path of logs directory
@@ -11,7 +12,7 @@ ioc_load:
   delay: 2
   channels: []
 status:   # SoftIOC to switch between target states
-    module: 'logic_devices.status_ioc'
+    module: 'devices.logic.status_ioc'
     autostart: True
     delay: 1
     prod_pv: True   # turn on production status PV
@@ -20,7 +21,7 @@ status:   # SoftIOC to switch between target states
         - TGT:BTARG:Cell_Bottom_TI
         - TGT:BTARG:Target_Supply_PI
 archiver:
-  module: 'logic_devices.archiver'
+  module: 'devices.logic.archiver'
   autostart: True
   archive_path: 'archive/data'  # Directory to store archived data
   settings_file: 'settings.yaml'  # Path to settings file (optional)

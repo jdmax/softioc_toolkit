@@ -85,14 +85,18 @@ class DeviceIOC():
             self.pv_time.set(datetime.datetime.now().timestamp())   # set time of last successful update
 
 def load_settings():
-    """Load device settings from YAML settings file.
-    Argument parser allows '-s' to give a different folder, '-i' tells which IOC to run"""
+    """Load device settings from the deployment's settings.yaml.
+    Run from the deployment folder, or give it with '-s'. '-i' tells which IOC to run."""
 
     parser = argparse.ArgumentParser()
-    parser.add_argument("-s", help="Settings file folder, default is here.")
+    parser.add_argument("-s", help="Deployment folder holding settings.yaml, default is the current folder.")
     parser.add_argument("-i", help="Name of IOC to start")
     args = parser.parse_args()
     folder = args.s if args.s else '.'
+
+    # The toolkit folder (holding devices/) is already on sys.path as the script's folder.
+    # Add the deployment folder after it, so the deployment's own logic_devices/ can be imported.
+    sys.path.insert(1, os.path.abspath(folder))
 
     with open(f'{folder}/settings.yaml') as f:  # Load settings from YAML files
         settings = yaml.load(f, Loader=yaml.FullLoader)

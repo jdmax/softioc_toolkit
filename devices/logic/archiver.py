@@ -47,7 +47,7 @@ class Device(BaseDevice):
                     'settings.yaml',
                     '../settings.yaml',
                     './settings.yaml',
-                    Path(__file__).parent.parent / 'settings.yaml'
+                    Path(__file__).parents[3] / 'settings.yaml'   # deployment folder, above core/devices/logic/
                 ]
             self.full_settings = None
             for path in settings_paths:

@@ -4,7 +4,7 @@ from pathlib import Path
 
 # Drivers import as 'devices.instruments.<name>', the path deployment repos mount
 # this library at. Register this checkout under that name so the tests run the
-# same way whether it is a submodule at devices/ or a standalone clone.
+# same way from the toolkit folder or from a deployment's core/devices/.
 ROOT = Path(__file__).resolve().parents[1]
 
 spec = importlib.util.spec_from_file_location(

@@ -5,11 +5,17 @@ from softioc import softioc, builder, asyncio_dispatcher
 import asyncio
 import re
 import time
-import os.path
+import os
+import shlex
 import subprocess
+import sys
 from threading import Thread
 import aioca
 import datetime
+
+# master_ioc.py lives next to this file, in the toolkit folder. IOCs are started
+# from the current (deployment) folder, where settings.yaml and logs are.
+MASTER_IOC = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'master_ioc.py')
 
 
 async def main():
@@ -21,10 +27,9 @@ async def main():
     with open('settings.yaml') as f:  # Load settings from YAML config file
         settings = yaml.load(f, Loader=yaml.FullLoader)
 
-    os.environ['EPICS_CA_ADDR_LIST'] = settings['general']['epics_addr_list']
-    #os.environ['EPICS_CAS_BEACON_ADDR_LIST'] = settings['general']['epics_beacon_addr_list']
-    os.environ['EPICS_CA_AUTO_ADDR_LIST'] = 'NO'
-    #os.environ['EPICS_CAS_AUTO_BEACON_ADDR_LIST'] = 'NO'
+    if 'None' not in settings['general']['epics_addr_list']:
+        os.environ['EPICS_CA_ADDR_LIST'] = settings['general']['epics_addr_list']
+        os.environ['EPICS_CA_AUTO_ADDR_LIST'] = 'NO'
 
     dispatcher = asyncio_dispatcher.AsyncioDispatcher()
     device_name = settings['general']['prefix'] + ':MAN'
@@ -190,9 +195,10 @@ class StartThread(Thread):
         '''
         Start screen to run ioc, then run ioc. Wait until started, then get PV names from IOC after run.
         '''
+        os.makedirs(self.parent.settings['general']['log_dir'], exist_ok=True)
         screen = Screen(self.name, True)
         screen.send_commands('bash')
-        screen.send_commands(f'python master_ioc.py -i {self.name}')
+        screen.send_commands(f'{shlex.quote(sys.executable)} {shlex.quote(MASTER_IOC)} -i {self.name}')
         screen.enable_logs(f"{self.parent.settings['general']['log_dir']}/{self.name}")
         screen.send_commands('softioc.dbl()')
 

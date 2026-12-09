@@ -207,7 +207,7 @@ def main():
         # Archive path
         archive_path = st.text_input(
             "Archive Path",
-            value="data",
+            value="archive/data",
             help="Path to the archive directory"
         )
 
