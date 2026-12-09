@@ -92,7 +92,7 @@ These depend on the deployment repo's `ioc_manager.py`, which serves
   one row per IOC plus the *All autostart IOCs* control:
 
   ```
-  python devices/instruments/gui/ioc/make_ioc_panel.py settings.yaml gui/ioc_control.bob
+  python core/devices/instruments/gui/ioc/make_ioc_panel.py settings.yaml gui/ioc_control.bob
   ```
 
   The heartbeat is grey while an IOC isn't set to Run. While it is set to Run,

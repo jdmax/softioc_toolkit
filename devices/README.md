@@ -1,9 +1,15 @@
-# epics-device-lib
+# Device drivers
 
-Reusable EPICS soft-IOC device drivers for laboratory instrumentation, built on
-[python-softioc](https://github.com/dls-controls/pythonSoftIOC). Intended to be
-consumed as a **git submodule** (mounted at `devices/`) inside a deployment repo
-that runs [softioc_toolkit](https://github.com/jdmax/softioc_toolkit).
+EPICS soft-IOC device drivers for laboratory instrumentation, built on
+[python-softioc](https://github.com/dls-controls/pythonSoftIOC). This folder is
+part of [softioc_toolkit](../README.md). It was a separate repository,
+`epics-device-lib`, until it was merged in here with its history; deployments
+now get these drivers through the toolkit's `core/` submodule instead of a
+`devices/` submodule of their own.
+
+`instruments/` holds hardware and software drivers, one module per model.
+`logic/` holds toolkit IOCs that aren't tied to an instrument (the archiver
+and the status IOC).
 
 ## Inheritance hierarchy
 
@@ -127,18 +133,12 @@ dependency, so deployments need no `requirements.txt` change.
 `TelnetSocket` returns the partial buffer instead. Every existing call site
 passes a timeout, so the difference is unreachable today — keep it that way.
 
-## Usage as a submodule
+## Using drivers in a deployment
 
-```bash
-# Add to a deployment repo
-git submodule add https://github.com/YOUR_ORG/epics-device-lib devices
-git submodule update --init
-
-# Pin to a specific release
-git -C devices checkout v1.0.0
-git add devices
-git commit -m "Pin epics-device-lib to v1.0.0"
-```
+A deployment mounts the toolkit at `core/`, and `master_ioc.py` imports drivers
+from there, so module paths are the same as when this was a separate submodule.
+To get newer drivers, update the deployment's `core/` submodule (see the
+[toolkit README](../README.md#updating-a-deployment)).
 
 In `settings.yaml`, reference instruments as `devices.instruments.<module>`:
 
@@ -154,6 +154,16 @@ Transport bases (if referenced directly) remain at `devices.<base>`:
 # example if a deployment subclasses a base directly
 module: 'devices.modbus_base'
 ```
+
+The toolkit's logic IOCs are at `devices.logic.<module>`:
+
+| Module | What it does |
+|---|---|
+| `devices.logic.archiver` | For each running IOC, archives the PVs listed under its `records:` in `settings.yaml` to daily CSV files under `archive_path`, when a value moves past the deadband or the time increment passes. Screen: `logic/gui/archive.bob`. |
+| `devices.logic.status_ioc` | State machine that switches target states (Empty, Filling, Full, …) and pushes alarm limits and values for each state from `states.yaml` in the deployment folder. |
+
+A deployment's own logic IOCs go in its `logic_devices/` folder and are
+referenced as `logic_devices.<module>`.
 
 ## Example settings
 
@@ -188,7 +198,7 @@ path back to this folder), so one file serves any IOC.
 Generate the IOC control panel from a deployment repo with:
 
 ```bash
-python devices/instruments/gui/ioc/make_ioc_panel.py settings.yaml gui/ioc_control.bob
+python core/devices/instruments/gui/ioc/make_ioc_panel.py settings.yaml gui/ioc_control.bob
 ```
 
 The [GUI README](instruments/gui/README.md) lists which drivers and macros each
@@ -197,7 +207,7 @@ file takes, and how to embed, copy or open them from your own displays.
 ## Tests
 
 ```bash
-pytest tests     # needs softioc, PyYAML and pytest
+pytest devices/tests     # from the toolkit folder; needs softioc, PyYAML and pytest
 ```
 
 - `tests/test_examples.py` checks that every driver has an example, that each
@@ -219,13 +229,14 @@ pytest tests     # needs softioc, PyYAML and pytest
    [Telnet transport](#telnet-transport).
 6. Add an entry to the registry table above.
 7. Add `instruments/examples/<yourdriver>.yaml` with a working settings entry,
-   and run `pytest tests` (needs `softioc`, `PyYAML` and `pytest`). The test
+   and run `pytest devices/tests` (needs `softioc`, `PyYAML` and `pytest`). The test
    fails for a driver without an example, a settings key the driver reads but
    the example lacks, or a `records` entry for a PV the driver never creates.
 8. Optionally add a template and/or subpanel under `instruments/gui/` using the
    `P` / `CH` / `LABEL` / `GUI` macros, and list it in the
    [GUI README](instruments/gui/README.md).
-9. Commit, tag, and update the submodule pin in each deployment repo that needs it.
+9. Commit to the toolkit, then update the `core/` submodule in each deployment
+   that needs the driver.
 
 ## Author
 Written in 2023-2026 by J. Maxwell (https://orcid.org/0000-0003-2710-4646).
