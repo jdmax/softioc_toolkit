@@ -8,6 +8,7 @@ import logging
 import os
 import sys
 import datetime
+from devices.base_device import add_limit_severities
 
 
 async def main():
@@ -71,10 +72,11 @@ class DeviceIOC():
         self.pv_time = builder.aIn(f"MAN:{ioc}_time")
         self.pv_time.set(datetime.datetime.now().timestamp())
 
-        # Apply record settings, if they exist for the PV
+        # Apply record settings, if they exist for the PV. Alarm limits get their
+        # default severity unless the settings give one; PVs without limits don't alarm.
         for name, entry in self.device.pvs.items():
             if name in records:
-                for field, value in records[name].items():
+                for field, value in add_limit_severities(records[name]).items():
                     setattr(self.device.pvs[name], field, value)
 
     async def loop(self):

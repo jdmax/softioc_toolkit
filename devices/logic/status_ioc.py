@@ -3,6 +3,7 @@ import yaml
 from softioc import builder, alarm
 import aioca
 import asyncio
+from devices.base_device import add_limit_severities
 
 
 class Device():
@@ -49,10 +50,10 @@ class Device():
         group = []
         for pv in self.states[status]:  # set values and alarms for this state. Adds all puts to a group and runs concurrently.
             if isinstance(self.states[status][pv][species], list):
-                group.append(self.try_put(pv+'.HIHI', self.states[status][pv][species][0]))
-                group.append(self.try_put(pv+'.HIGH', self.states[status][pv][species][1]))
-                group.append(self.try_put(pv+'.LOW', self.states[status][pv][species][2]))
-                group.append(self.try_put(pv+'.LOLO', self.states[status][pv][species][3]))
+                # Set the limits and their severities; PVs don't alarm by default.
+                limits = dict(zip(('HIHI', 'HIGH', 'LOW', 'LOLO'), self.states[status][pv][species]))
+                for field, value in add_limit_severities(limits).items():
+                    group.append(self.try_put(f'{pv}.{field}', value))
             else:
                 group.append(self.try_put(pv, self.states[status][pv][species]))
         await asyncio.gather(*group)   # Run group concurrently

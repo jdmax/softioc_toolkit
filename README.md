@@ -133,7 +133,8 @@ environment. Any other value sets `EPICS_CA_ADDR_LIST` to it and turns off
 Then replace the example IOCs with your own, one top-level key per IOC. Every driver has a
 ready-to-paste entry in `core/devices/instruments/examples/<driver>.yaml`; the
 [examples README](devices/instruments/examples/README.md) explains the keys they share
-(`module`, `autostart`, `delay`, `channels`, `records`). Remove the `status` and `archiver`
+(`module`, `autostart`, `delay`, `channels`, `records`). A PV only alarms on limits you
+give in `records` (`HIHI`/`LOLO` are MAJOR, `HIGH`/`LOW` MINOR). Remove the `status` and `archiver`
 entries if you won't use them.
 
 ### 4. Install and test

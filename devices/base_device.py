@@ -3,6 +3,26 @@ from abc import ABC, abstractmethod
 from softioc import builder, alarm
 
 
+# Severity given to each alarm limit when settings 'records' (or the status IOC) set
+# that limit without its severity. A PV with no limits set doesn't alarm.
+LIMIT_SEVERITY = {
+    'HIHI': ('HHSV', 'MAJOR'),
+    'HIGH': ('HSV', 'MINOR'),
+    'LOW': ('LSV', 'MINOR'),
+    'LOLO': ('LLSV', 'MAJOR'),
+}
+
+
+def add_limit_severities(fields):
+    """Return a copy of a PV's record fields with a severity for each alarm limit
+    that doesn't already have one."""
+    fields = dict(fields)
+    for limit, (sevr_field, sevr) in LIMIT_SEVERITY.items():
+        if limit in fields:
+            fields.setdefault(sevr_field, sevr)
+    return fields
+
+
 class BaseDevice(ABC):
     """Base template class for all IOC devices
 
@@ -24,8 +44,9 @@ class BaseDevice(ABC):
         self.pvs = {}
         self.t = None  # Device connection object
 
-        # Common severity settings
-        self.sevr = {'HHSV': 'MAJOR', 'HSV': 'MINOR', 'LSV': 'MINOR', 'LLSV': 'MAJOR', 'DISP': '0'}
+        # Common record fields. No alarm severities here: a PV only alarms on the limits
+        # given in its settings 'records', which get severities from LIMIT_SEVERITY.
+        self.sevr = {'DISP': '0'}
 
         # Initialize device-specific PVs
         self._create_pvs()

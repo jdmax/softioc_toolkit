@@ -20,7 +20,7 @@ It must be unique within a settings file.
 | `autostart` | IOC manager | Start this IOC automatically |
 | `delay` | master_ioc | Seconds between reads |
 | `channels` | driver | List of PV names or name prefixes; meaning is per driver, see each file. Any entry containing `None` is skipped. |
-| `records` | master_ioc | Optional. Per-PV EPICS record fields (`DESC`, `PREC`, `EGU`, `HIHI`/`HIGH`/`LOW`/`LOLO` alarm limits, `DRVH`/`DRVL` drive limits, ...). Keys must be PV names the driver creates; fields are set on the record before the IOC starts. |
+| `records` | master_ioc | Optional. Per-PV EPICS record fields (`DESC`, `PREC`, `EGU`, `HIHI`/`HIGH`/`LOW`/`LOLO` alarm limits, `DRVH`/`DRVL` drive limits, ...). Keys must be PV names the driver creates; fields are set on the record before the IOC starts. A PV only alarms on the limits given here: `HIHI` and `LOLO` are MAJOR, `HIGH` and `LOW` are MINOR, unless you also set `HHSV`, `HSV`, `LSV` or `LLSV`. |
 
 Hardware drivers also take `ip`, `port` (a string) and `timeout` (seconds).
 Anything else in an example is specific to that driver and is commented there.
