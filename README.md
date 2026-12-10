@@ -1,165 +1,278 @@
-# EPICS IOC Framework in Python
+# softioc_toolkit: EPICS IOCs in Python
 
-A Python-based EPICS IOC (Input/Output Controller) framework for scientific instrumentation control and data acquisition using [pythonSoftIOC](https://diamondlightsource.github.io/pythonSoftIOC/master/index.html). Designed for physics experiments requiring integration of multiple devices including temperature controllers, pressure gauges, power supplies, and motor controllers.
+A Python framework for running EPICS IOCs (Input/Output Controllers) for scientific
+instrumentation, built on [pythonSoftIOC](https://diamondlightsource.github.io/pythonSoftIOC/master/index.html).
+It is meant for physics labs that need to bring temperature controllers, pressure gauges,
+power supplies, flow controllers, motors and similar devices onto EPICS without writing
+C or building an EPICS base.
 
 ## Features
 
-- **Modular Device Support**: Extensible driver architecture supporting Modbus, Telnet, and custom protocols
-- **YAML Configuration**: Simple configuration management via `settings.yaml`
-- **Data Archiving**: Built-in data logging with deadband logic and web-based viewer
-- **Status Management**: Automated state machine for experimental procedures
-- **GUI Integration**: CS-Studio/Phoebus display files included
-- **IOC Management**: Centralized control of multiple IOC instances, over EPICS (`ioc_manager.py`) or from a terminal (`tools/ioc_cli.py`)
+- **Driver library**: Modbus TCP, Telnet/serial-over-Ethernet and software drivers for
+  about 30 instruments, in [`devices/`](devices/README.md)
+- **YAML configuration**: each IOC is one entry in a deployment's `settings.yaml`
+- **IOC management**: start, stop and watch IOCs over EPICS (`ioc_manager.py`) or from a
+  terminal UI (`tools/ioc_cli.py`)
+- **Phoebus/CS-Studio screens**: templates and subpanels for the drivers, plus a generator
+  for IOC control panels
+- **Optional logic IOCs**: a CSV archiver with a web viewer, and a target state machine
 
-## Example Devices
+## How it is used
 
-- **Datexel**: Modbus I/O modules (8017 ADC, 8018 Thermocouple, 8024 DAC, 8130 Relay)
-- **Lakeshore**: Temperature controllers (218, 336)
-- **Scientific Instruments**: SI9700 temperature controller
-- **Cryomagnetics**: CS-4 and CM4G magnet power supplies, LM-500 level probe
-- **Rigol**: DP832 power supply
-- **Pfeiffer**: TPG 26x vacuum gauges
-- **MKS**: 937B pressure controllers
-- **Zaber**: Motor controllers
-- **American Magnetics**: AMI 136 level monitor
+This repository holds the code that every lab shares. Each lab or experiment has its own
+**deployment** repository, which holds only its configuration and mounts this toolkit as a
+git submodule at `core/`:
 
-## Quick Start
+```
+mylab_epics/                  ← a deployment repository
+├── core/                     ← git submodule: this toolkit
+├── settings.yaml             ← the lab's IOCs: PV prefix, devices, addresses, alarm limits
+├── local_devices/            ← drivers that only make sense for this lab (optional)
+├── gui/                      ← the lab's Phoebus screens
+├── commander.sh              ← wrappers that run core/ scripts from this folder
+└── start_ioc_manager.sh
+```
 
-1. **Clone with submodules**:
-   ```bash
-   git clone --recurse-submodules https://github.com/jdmax/softioc_toolkit.git
-   cd softioc_toolkit
-   # If you cloned without --recurse-submodules, run:
-   # git submodule update --init
-   ```
+A fix or new driver is made once here, and each deployment picks it up by updating its
+`core/` submodule, when it is ready to. Each deployment stays pinned to a known toolkit
+commit until then.
 
-2. **Install dependencies**:
-   ```bash
-   python -m venv venv
-   source venv/bin/activate
-   pip install -r requirements.txt
-   ```
-   The IOC manager script requires GNU Screen to be installed to manage IOC instances (`sudo apt install screen`).
+[Create a new deployment](#creating-a-new-deployment) from the template in
+`examples/deployment/`.
 
-3. **Configure devices** in `settings.yaml`:
-   ```yaml
-   general:
-     prefix: MYLAB
-
-   my_device:
-     module: 'devices.instruments.ls218'
-     ip: '192.168.1.100'
-     port: '1001'
-     channels: ['Temp1', 'Temp2']
-   ```
-
-4. **Start an IOC**:
-   ```bash
-   python master_ioc.py -i my_device
-   ```
-
-5. **View archive data**:
-   ```bash
-   cd archive
-   ./start_archive_viewer.sh
-   ```
-
-## Repository Structure
+## Repository layout
 
 ```
 softioc_toolkit/
-├── master_ioc.py         ← IOC entry point: runs one device IOC (`-i <name>`)
-├── ioc_manager.py        ← manager IOC: start, stop and reset the other IOCs over EPICS
-├── settings.yaml         ← device configuration (one top-level key per IOC)
-├── start_ioc_manager.sh  ← run ioc_manager.py in a detached screen session
-├── commander.sh          ← run the Commander TUI (tools/ioc_cli.py)
-├── devices/              ← git submodule: epics-device-lib (shared instrument drivers)
-│   ├── base_device.py    ← BaseDevice ABC
-│   ├── modbus_base.py    ← ModbusDevice + ModbusConnection
-│   ├── telnet_base.py    ← TelnetDevice + TelnetConnection
-│   └── instruments/      ← concrete drivers (ls218, dat8024, zaber_motor, …)
-├── logic_devices/        ← deployment-specific drivers (not in the shared library)
-│   ├── archiver.py       ← EPICS PV archiver
-│   ├── status_ioc.py     ← experimental state machine
-│   └── states.yaml       ← alarm/setpoint table for target states
-├── tools/                ← operator tools and benchmarks
-│   ├── ioc_cli.py        ← Commander: curses TUI for IOCs, PVs and logs
-│   ├── latency_test.py   ← caput → callback round-trip latency benchmark
-│   ├── stress_test.py    ← burst-write throughput benchmark
-│   └── vaunix_shim/      ← USB-to-TCP shim for Vaunix Lab Bricks (runs on a Pi)
-├── archive/              ← archived CSV data plus the Streamlit archive viewer
-│   ├── archive_viewer.py
-│   └── start_archive_viewer.sh
-└── gui/                  ← CS-Studio/Phoebus screens (.bob)
+├── master_ioc.py             ← runs one IOC from settings.yaml (-i <name>)
+├── ioc_manager.py            ← manager IOC: starts, stops and resets the other IOCs over EPICS
+├── commander.sh              ← runs the Commander terminal UI (tools/ioc_cli.py)
+├── start_ioc_manager.sh      ← runs ioc_manager.py in a detached screen session
+├── requirements.txt
+├── devices/                  ← driver library (see devices/README.md)
+│   ├── base_device.py        ← BaseDevice ABC
+│   ├── modbus_base.py        ← ModbusDevice + ModbusConnection
+│   ├── telnet_base.py        ← TelnetDevice + TelnetConnection
+│   ├── instruments/          ← one driver per instrument model
+│   │   ├── examples/         ← a settings.yaml entry for every driver
+│   │   └── gui/              ← Phoebus templates, subpanels and the IOC panel generator
+│   ├── logic/                ← archiver and status IOC
+│   └── tests/
+├── tools/
+│   ├── ioc_cli.py            ← Commander: curses terminal UI for IOCs, PVs and logs
+│   ├── archive_viewer/       ← Streamlit viewer for the archiver's CSV files
+│   ├── latency_test.py       ← caput → callback round-trip benchmark
+│   ├── stress_test.py        ← burst-write throughput benchmark
+│   └── vaunix_shim/          ← USB-to-TCP shim for Vaunix Lab Bricks (runs on a Pi)
+└── examples/
+    └── deployment/           ← template for a new deployment repository
 ```
 
-Module paths in `settings.yaml` follow the package structure:
+All scripts work on the deployment in the **current folder**: they read `settings.yaml`
+from it, write `logs/` and `archive/` there, and import `local_devices.*` from it. Drivers
+are imported from the toolkit, so module paths in `settings.yaml` look like this:
 
 | Driver type | Module path |
 |---|---|
-| Shared instrument driver | `devices.instruments.<name>` |
-| Deployment-specific driver | `logic_devices.<name>` |
-| Transport base (if referenced directly) | `devices.<base>` |
+| Instrument driver | `devices.instruments.<name>` |
+| Toolkit logic IOC (archiver, status) | `devices.logic.<name>` |
+| Deployment-specific driver | `local_devices.<name>` |
 
-## Architecture
+## Creating a new deployment
 
-- **Base Classes**: `BaseDevice`, `ModbusDevice`, `TelnetDevice` — defined in `devices/` (the `epics-device-lib` submodule)
-- **Instrument Drivers**: `devices/instruments/` — one module per hardware model, shared across deployments via the submodule
-- **Deployment Drivers**: `logic_devices/` — site-specific drivers (archiver, status IOC) that live only in this repo
-- **Master IOC**: `master_ioc.py` handles IOC lifecycle; loads driver modules dynamically via `importlib` using `module:` from `settings.yaml`
-- **IOC Manager**: `ioc_manager.py` is itself an IOC that starts, stops and resets every other IOC in GNU Screen sessions, and publishes a heartbeat for each
-- **Commander**: `tools/ioc_cli.py` is a curses terminal interface over the same screen sessions, for operators who want a console instead of PVs
-- **Archiver**: Automatic data logging with configurable deadband and time intervals
-- **Status IOC**: State machine management for complex experimental procedures
+You need git, Python 3 and GNU Screen (`sudo apt install screen`) on the machine that
+will run the IOCs.
+
+### 1. Create the repository
+
+Create an empty repository on GitHub (no README or license), then clone it:
+
+```bash
+git clone https://github.com/<you>/mylab_epics.git
+cd mylab_epics
+```
+
+For a deployment with no remote yet, use `mkdir mylab_epics && cd mylab_epics && git init -b main` instead.
+
+### 2. Add the toolkit and copy the template
+
+```bash
+git submodule add -b main https://github.com/jdmax/softioc_toolkit.git core
+cp -r core/examples/deployment/. .
+```
+
+`-b main` makes `git submodule update --remote` follow the toolkit's `main` branch. To
+try a development branch instead, give its name.
+
+The template gives you:
+
+| File | What to do with it |
+|---|---|
+| `settings.yaml` | Edit (step 3) |
+| `README.md` | Replace MYLAB with your deployment's name and prefix |
+| `commander.sh`, `start_ioc_manager.sh` | Keep as they are |
+| `.gitignore` | Keep; it ignores `venv/`, `logs/`, `archive/` and runtime state |
+| `local_devices/` | Keep for your own drivers, or delete if you have none |
+| `states.yaml` | Only used by the status IOC; delete it if you don't use one |
+| `gui/liquifier.bob` | Example operator screen; replace with your own |
+
+### 3. Configure `settings.yaml`
+
+```yaml
+general:
+  prefix: MYLAB                       # every PV starts with this, e.g. MYLAB:Supply_PI
+  log_dir: 'logs'                     # IOC screen logs, relative to the deployment folder
+  epics_addr_list: '192.168.1.255'    # broadcast address(es) of the IOC network, or 'None'
+  delay: 0.5                          # IOC manager heartbeat period, in seconds
+```
+
+With `epics_addr_list: 'None'`, the scripts leave Channel Access address settings to the
+environment. Any other value sets `EPICS_CA_ADDR_LIST` to it and turns off
+`EPICS_CA_AUTO_ADDR_LIST`.
+
+Then replace the example IOCs with your own, one top-level key per IOC. Every driver has a
+ready-to-paste entry in `core/devices/instruments/examples/<driver>.yaml`; the
+[examples README](devices/instruments/examples/README.md) explains the keys they share
+(`module`, `autostart`, `delay`, `channels`, `records`). A PV only alarms on limits you
+give in `records` (`HIHI`/`LOLO` are MAJOR, `HIGH`/`LOW` MINOR). Remove the `status` and `archiver`
+entries if you won't use them.
+
+### 4. Install and test
+
+```bash
+python -m venv venv
+source venv/bin/activate
+pip install -r core/requirements.txt
+python core/master_ioc.py -i ioc_load      # any IOC name from settings.yaml
+```
+
+The IOC starts in the foreground and opens the softioc shell; `softioc.dbl()` lists its PVs.
+Exit with `Ctrl+D`.
+
+### 5. Commit and push
+
+```bash
+git add .
+git commit -m "New deployment from softioc_toolkit"
+git push -u origin main
+```
+
+To set it up on the lab machine:
+
+```bash
+git clone --recurse-submodules https://github.com/<you>/mylab_epics.git
+```
+
+Then create the venv as in step 4.
+
+## Updating a deployment
+
+To move a deployment to the newest toolkit on its tracked branch:
+
+```bash
+git submodule update --remote core
+git add core
+git commit -m "Update softioc_toolkit"
+git push
+```
+
+On the lab machine, `git pull --recurse-submodules` picks up both the deployment change
+and the new toolkit commit. Restart the IOCs to load the new code.
+
+To pin a deployment to a particular toolkit commit or tag instead:
+
+```bash
+git -C core checkout <commit-or-tag>
+git add core
+git commit -m "Pin softioc_toolkit to <commit-or-tag>"
+```
+
+### Changing the toolkit from a deployment
+
+`core/` is a full clone of this repository, so you can fix a driver where you find the
+problem:
+
+```bash
+cd core
+git switch main                     # submodules start on a detached HEAD
+# ...edit, test...
+git commit -am "Fix ls336 heater range readback"
+git push
+cd ..
+git add core
+git commit -m "Update softioc_toolkit"
+```
+
+Other deployments get the fix the next time they update `core/`.
+
+### Converting an older deployment
+
+Deployments made before the toolkit became a submodule have copies of `master_ioc.py`,
+`ioc_manager.py` and `tools/`, and a `devices/` submodule pointing at the old
+`epics-device-lib` repository. To convert one:
+
+1. Remove the copied framework files and the old submodule:
+   `git rm -r master_ioc.py ioc_manager.py commander.sh start_ioc_manager.sh requirements.txt tools devices`
+   (and `.gitmodules` if it only listed `devices`).
+2. Add the toolkit: `git submodule add -b main https://github.com/jdmax/softioc_toolkit.git core`.
+3. Copy `commander.sh`, `start_ioc_manager.sh` and `.gitignore` from `core/examples/deployment/`.
+4. In `settings.yaml`, change `logic_devices.archiver` and `logic_devices.status_ioc` to
+   `devices.logic.archiver` and `devices.logic.status_ioc`, if you use them.
+   `devices.instruments.*` paths don't change. If you have drivers of your own in
+   `logic_devices/`, rename the folder to `local_devices/`
+   (`git mv logic_devices local_devices`) and change their paths to `local_devices.<name>`.
+5. Recreate the venv from `core/requirements.txt`, and test each IOC with
+   `python core/master_ioc.py -i <name>`.
 
 ## Running IOCs
 
-Each top-level key in `settings.yaml` (everything but `general`) defines one IOC. There are
-three ways to run them, all of which end up calling `master_ioc.py -i <name>`.
+Each top-level key in `settings.yaml` (everything but `general`) defines one IOC. Run these
+commands from the deployment folder; all three ways end up running
+`core/master_ioc.py -i <name>`.
 
 ### Directly, in the foreground
 
 ```bash
-python master_ioc.py -i pfeiffer-26x_1
+python core/master_ioc.py -i pfeiffer-26x_1
 ```
 
-The IOC runs in the current terminal and drops into the `softioc` interactive shell, where
-`softioc.dbl()` lists its PVs. This is the way to bring up a new device or debug a driver.
+The IOC runs in the current terminal and drops into the softioc interactive shell, where
+`softioc.dbl()` lists its PVs. Use this to bring up a new device or debug a driver.
 
 ### With the IOC manager
 
 `ioc_manager.py` is an IOC whose job is running the other IOCs. It creates a
-`<PREFIX>:MAN` device with, for every IOC in `settings.yaml`:
+`<PREFIX>:MAN` device with these PVs for every IOC in `settings.yaml`:
 
 | PV | Type | Meaning |
 |---|---|---|
 | `<PREFIX>:MAN:<name>_control` | mbbOut | `0` Stop, `1` Run, `2` Reset |
-| `<PREFIX>:MAN:<name>_hb` | mbbOut | Seconds since that IOC last updated its `_time` PV |
+| `<PREFIX>:MAN:<name>_hb` | aOut | Seconds since that IOC last updated its `_time` PV |
 | `<PREFIX>:MAN:all` | mbbOut | Applies Stop/Run/Reset to every IOC with `autostart: True` |
 
-Each IOC is started in its own detached GNU Screen session named after the settings key, with
-the session log written to `general.log_dir`. The manager scrapes that log for the IOC's PV
-names and uses the heartbeat PVs to notice IOCs that have stopped responding.
+Each IOC runs in its own detached GNU Screen session named after its settings key, with
+the session log written to `general.log_dir`. The manager reads the IOC's PV names from
+that log, and uses the heartbeat PVs to spot IOCs that have stopped updating.
 
 ```bash
-./start_ioc_manager.sh                  # manager itself, in a screen session named "ioc-manager"
-caput MYLAB:MAN:all 1                   # start everything marked autostart
+./start_ioc_manager.sh                     # the manager, in a screen session named "ioc-manager"
+caput MYLAB:MAN:all 1                      # start everything marked autostart
 caput MYLAB:MAN:pfeiffer-26x_1_control 0   # stop one IOC
-screen -r pfeiffer-26x_1                # attach to a running IOC
+screen -r pfeiffer-26x_1                   # attach to a running IOC
 ```
 
-GNU Screen is required (`sudo apt install screen`).
+`core/devices/instruments/gui/ioc/make_ioc_panel.py` generates a Phoebus panel with these
+controls for every IOC in a `settings.yaml`.
 
-### With the Commander TUI
+### With the Commander terminal UI
 
 ```bash
-./commander.sh          # == python tools/ioc_cli.py
+./commander.sh
 ```
 
-Commander is a curses interface to the same screen sessions, and does not require the IOC
-manager to be running — it can start and stop IOCs itself, and can also start, stop and
-restart the manager. The main view lists every IOC with its run state and heartbeat; from
-there:
+Commander is a curses interface to the same screen sessions. It doesn't need the IOC
+manager: it can start and stop IOCs itself, and start, stop and restart the manager. The
+main view lists every IOC with its run state and heartbeat. From there:
 
 | Key | Action |
 |---|---|
@@ -174,139 +287,68 @@ there:
 | `?` | Help page |
 | `q` / `Esc` | Quit, or go back from a sub-view |
 
-PV values are read over Channel Access with `aioca`, so Commander can run on any machine on
-the EPICS subnet, but the start/stop keys only work where the screen sessions live.
+Commander reads PV values over Channel Access with `aioca`, so it can watch IOCs from any
+machine on the EPICS network. The start and stop keys only work on the machine where the
+screen sessions run.
+
+## Drivers
+
+The driver library, its inheritance hierarchy, the telnet transport and the rules for
+writing a new driver are documented in [`devices/README.md`](devices/README.md).
+
+To add a driver, put it in `devices/instruments/` here, not in a deployment, so every
+deployment can use it. Add a matching `devices/instruments/examples/<driver>.yaml`, and run
+the tests (below). Only drivers that make no sense outside one deployment belong in that
+deployment's `local_devices/`.
+
+## Logic IOCs
+
+Two IOCs in `devices/logic/` don't talk to hardware. Both are optional.
+
+- **Archiver** (`devices.logic.archiver`): for each running IOC, records the PVs listed
+  under its `records:` to daily CSV files in `archive_path`. A value is written when it
+  changes by more than `deadband` (relative), or when `time_increment` seconds pass. View
+  the files with `core/tools/archive_viewer/start_archive_viewer.sh`, run from the
+  deployment folder; it needs `streamlit`, `pandas` and `plotly`, which aren't in
+  `requirements.txt`. Phoebus screen: `devices/logic/gui/archive.bob`.
+- **Status IOC** (`devices.logic.status_ioc`): a state machine for target states (Empty,
+  Filling, Full, …). It reads `states.yaml` from the deployment folder, which sets alarm
+  limits and values for PVs in each state, and keeps the last state in `last.yaml`.
 
 ## Tools
 
-The `tools/` directory holds everything that is not part of an IOC itself:
-
-- **`ioc_cli.py`** — the Commander TUI described above. Launched by `commander.sh`.
-- **`latency_test.py`** — writes random values to a target PV and measures the round-trip time
+- **`tools/ioc_cli.py`**: the Commander, described above. Run it with `commander.sh`.
+- **`tools/archive_viewer/`**: Streamlit web viewer for the archiver's CSV files.
+- **`tools/latency_test.py`**: writes random values to a PV and measures the round trip
   to the monitor callback. Set `TARGET_PV` and `ITERATIONS` at the top of the file.
-- **`stress_test.py`** — fires a burst of back-to-back writes at a PV and reports the latency
-  distribution, to find where an IOC's update loop starts falling behind.
+- **`tools/stress_test.py`**: sends a burst of back-to-back writes to a PV and reports the
+  latency distribution, to find where an IOC's update loop falls behind.
+- **`tools/vaunix_shim/`**: serves a USB Vaunix Lab Brick over TCP for the `vaunix_lms`
+  driver. See its README.
 
+## Developing the toolkit
 
-## Creating a New Deployment
-
-This repository is both a working IOC deployment and the starting point for new ones. A
-deployment is this framework plus the configuration for one lab or experiment: the PV prefix,
-the device list in `settings.yaml`, any site-specific drivers in `logic_devices/`, and the
-CS-Studio/Phoebus screens in `gui/`. None of the framework code needs to be renamed — the
-prefix is read from `settings.yaml` at runtime — so a new deployment is a clone with its own
-configuration and its own GitHub repository.
-
-### 1. Clone and rename
+Test changes against the example deployment without making a deployment repository, by
+running the toolkit scripts from `examples/deployment/`:
 
 ```bash
-git clone --recurse-submodules https://github.com/jdmax/softioc_toolkit.git mylab_ioc
-cd mylab_ioc
+cd examples/deployment
+python ../../master_ioc.py -i ioc_load
+bash ../../commander.sh
 ```
 
-### 2. Decide what to do with the history
-
-Start a fresh history if the new deployment should not carry this repository's commits:
+Run the driver tests from the toolkit folder (they need `softioc`, `PyYAML` and `pytest`):
 
 ```bash
-rm -rf .git
-git init
-git submodule add https://github.com/jdmax/epics-device-lib.git devices
-git add .
-git commit -m "Initial commit: new deployment from softioc_toolkit"
+pytest devices/tests
 ```
 
-Alternatively, keep the history and simply repoint the remote (see step 3). Keeping it makes it
-easy to merge later framework updates; discarding it gives a clean log for the new lab.
-
-### 3. Create the GitHub repository
-
-```bash
-gh repo create <org>/mylab_ioc --private --source=. --remote=origin --push
-```
-
-Or create the repository through the GitHub web interface and point this clone at it:
-
-```bash
-git remote set-url origin https://github.com/<org>/mylab_ioc.git   # or: git remote add origin ...
-git push -u origin main
-```
-
-If you kept the original history, also keep a link to the framework so improvements can be
-pulled in later:
-
-```bash
-git remote add upstream https://github.com/jdmax/softioc_toolkit.git
-git fetch upstream
-git merge upstream/main        # when you want framework updates
-```
-
-### 4. Configure the deployment
-
-| What to change | Where | Notes |
-|---|---|---|
-| PV prefix | `settings.yaml` → `general.prefix` | Prefixes every PV; used by `master_ioc.py`, `ioc_manager.py`, and `tools/ioc_cli.py` |
-| Device list | `settings.yaml` | Delete the example devices, then add one top-level key per IOC with its `module`, `ip`, `port`, `channels`, and `records` |
-| Archiver | `settings.yaml` → `archiver` | Set `archive_path`, `deadband`, `time_increment` |
-| Status IOC | `settings.yaml` → `status` and `logic_devices/states.yaml` | Update `full_status` PVs and the state/alarm table, or remove the `status` block entirely if the deployment has no state machine |
-| Site-specific drivers | `logic_devices/` | Keep `archiver.py` and `status_ioc.py`; add or remove others as needed |
-| Operator screens | `gui/` | `liquifier.bob` is specific to this deployment — replace it with your own screens; `archive.bob` is generic |
-| Logging | `settings.yaml` → `general.log_dir`, `epics_addr_list` | `logs/` and `archive/data/` are gitignored and created at runtime |
-| Project identity | `README.md`, `LICENSE` | Describe the new deployment and set the correct copyright holder |
-
-### 5. Keep the shared driver library shared
-
-The `devices/` submodule stays pointed at
-[epics-device-lib](https://github.com/jdmax/epics-device-lib) — do not fork it per deployment.
-New generic instrument drivers belong upstream in that library so every deployment benefits;
-each deployment pins the submodule to whichever tag it has been tested against:
-
-```bash
-cd devices && git fetch --tags && git checkout <tag> && cd ..
-git add devices && git commit -m "Pin epics-device-lib to <tag>"
-```
-
-Only drivers that make no sense outside this one deployment go in `logic_devices/`.
-
-### 6. Verify
-
-```bash
-python -m venv venv && source venv/bin/activate
-pip install -r requirements.txt
-python master_ioc.py -i <device_name>      # start one IOC in the foreground
-caget <PREFIX>:<DEVICE>:<CHANNEL>          # confirm the PVs appear
-./start_ioc_manager.sh                     # start all autostart IOCs under screen
-./commander.sh                             # curses monitor for the running IOCs
-```
-
-## Adding a New Instrument Driver
-
-New generic drivers belong in the `epics-device-lib` library, not this repo:
-
-1. Add the driver to `devices/instruments/` in the [epics-device-lib](https://github.com/jdmax/epics-device-lib) repo, commit, and tag a new version.
-2. Update the submodule pin here: `cd devices && git checkout <new-tag> && cd .. && git add devices && git commit`
-3. Add the corresponding `module: 'devices.instruments.<name>'` entry to `settings.yaml`.
-
-For drivers that are specific to this deployment, add them to `logic_devices/` instead.
-
-## Configuration
-
-Each device is configured in `settings.yaml` with:
-- Network connection parameters (IP, port, timeout)
-- Channel mappings and names
-- EPICS record properties (limits, units, descriptions)
-- Device-specific settings
-
-## Data Archiving
-
-The built-in archiver automatically logs PV values to CSV files when:
-- Value changes exceed configurable deadband threshold
-- Maximum time interval expires
-- Includes web-based viewer for historical data analysis
-
+The tests check that every driver has an example settings entry that builds its PVs, and
+that every Phoebus file parses and links to files that exist.
 
 ## Author
-Written in 2023-2025 by J. Maxwell (https://orcid.org/0000-0003-2710-4646).
+
+Written in 2023-2026 by J. Maxwell (https://orcid.org/0000-0003-2710-4646).
 
 ## Citation
 
@@ -317,4 +359,3 @@ J. Maxwell, "EPICS for small-scale laboratories with Python soft IOCs," *J. Inst
 ## License
 
 MIT License - see [LICENSE](LICENSE) file for details.
-

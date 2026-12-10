@@ -1,0 +1,231 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Generated template; edit freely in Phoebus Display Builder. -->
+<display version="2.0.0">
+  <name>BGA244 analyzer</name>
+  <macros>
+    <P>TGT:EXAMPLE</P>
+    <GUI>..</GUI>
+    <CH>CH</CH>
+    <LABEL>$(CH)</LABEL>
+  </macros>
+  <width>270</width>
+  <height>235</height>
+  <widget type="group" version="2.0.0">
+    <name>$(LABEL)</name>
+    <x>0</x>
+    <y>0</y>
+    <width>270</width>
+    <height>235</height>
+    <style>0</style>
+    <widget type="label" version="2.0.0">
+      <name>Label_1</name>
+      <x>5</x>
+      <y>5</y>
+      <width>110</width>
+      <height>20</height>
+      <text>Gases</text>
+      <horizontal_alignment>0</horizontal_alignment>
+      <vertical_alignment>1</vertical_alignment>
+    </widget>
+    <widget type="textupdate" version="2.0.0">
+      <name>Text Update_2</name>
+      <x>70</x>
+      <y>5</y>
+      <width>85</width>
+      <height>20</height>
+      <pv_name>$(P):$(CH)_GasP_Name</pv_name>
+      <show_units>false</show_units>
+      <horizontal_alignment>0</horizontal_alignment>
+      <vertical_alignment>1</vertical_alignment>
+    </widget>
+    <widget type="label" version="2.0.0">
+      <name>Label_3</name>
+      <x>158</x>
+      <y>5</y>
+      <width>20</width>
+      <height>20</height>
+      <text>in</text>
+      <horizontal_alignment>1</horizontal_alignment>
+      <vertical_alignment>1</vertical_alignment>
+    </widget>
+    <widget type="textupdate" version="2.0.0">
+      <name>Text Update_4</name>
+      <x>180</x>
+      <y>5</y>
+      <width>85</width>
+      <height>20</height>
+      <pv_name>$(P):$(CH)_GasS_Name</pv_name>
+      <show_units>false</show_units>
+      <horizontal_alignment>0</horizontal_alignment>
+      <vertical_alignment>1</vertical_alignment>
+    </widget>
+    <widget type="label" version="2.0.0">
+      <name>Label_5</name>
+      <x>5</x>
+      <y>30</y>
+      <width>110</width>
+      <height>20</height>
+      <text>Status</text>
+      <horizontal_alignment>0</horizontal_alignment>
+      <vertical_alignment>1</vertical_alignment>
+    </widget>
+    <widget type="textupdate" version="2.0.0">
+      <name>Text Update_6</name>
+      <x>120</x>
+      <y>30</y>
+      <width>145</width>
+      <height>20</height>
+      <pv_name>$(P):$(CH)_Status</pv_name>
+      <show_units>false</show_units>
+      <horizontal_alignment>1</horizontal_alignment>
+      <vertical_alignment>1</vertical_alignment>
+    </widget>
+    <widget type="label" version="2.0.0">
+      <name>Label_7</name>
+      <x>5</x>
+      <y>55</y>
+      <width>110</width>
+      <height>20</height>
+      <text>Primary</text>
+      <horizontal_alignment>0</horizontal_alignment>
+      <vertical_alignment>1</vertical_alignment>
+    </widget>
+    <widget type="textupdate" version="2.0.0">
+      <name>Text Update_8</name>
+      <x>120</x>
+      <y>55</y>
+      <width>145</width>
+      <height>20</height>
+      <pv_name>$(P):$(CH)_RI1</pv_name>
+      <show_units>true</show_units>
+      <horizontal_alignment>1</horizontal_alignment>
+      <vertical_alignment>1</vertical_alignment>
+      <tooltip>Binary mode</tooltip>
+    </widget>
+    <widget type="label" version="2.0.0">
+      <name>Label_9</name>
+      <x>5</x>
+      <y>80</y>
+      <width>110</width>
+      <height>20</height>
+      <text>Secondary</text>
+      <horizontal_alignment>0</horizontal_alignment>
+      <vertical_alignment>1</vertical_alignment>
+    </widget>
+    <widget type="textupdate" version="2.0.0">
+      <name>Text Update_10</name>
+      <x>120</x>
+      <y>80</y>
+      <width>145</width>
+      <height>20</height>
+      <pv_name>$(P):$(CH)_RI2</pv_name>
+      <show_units>true</show_units>
+      <horizontal_alignment>1</horizontal_alignment>
+      <vertical_alignment>1</vertical_alignment>
+      <tooltip>Binary mode</tooltip>
+    </widget>
+    <widget type="label" version="2.0.0">
+      <name>Label_11</name>
+      <x>5</x>
+      <y>105</y>
+      <width>110</width>
+      <height>20</height>
+      <text>Purity dW/W</text>
+      <horizontal_alignment>0</horizontal_alignment>
+      <vertical_alignment>1</vertical_alignment>
+    </widget>
+    <widget type="textupdate" version="2.0.0">
+      <name>Text Update_12</name>
+      <x>120</x>
+      <y>105</y>
+      <width>145</width>
+      <height>20</height>
+      <pv_name>$(P):$(CH)_Purity</pv_name>
+      <show_units>true</show_units>
+      <horizontal_alignment>1</horizontal_alignment>
+      <vertical_alignment>1</vertical_alignment>
+      <tooltip>Purity mode</tooltip>
+    </widget>
+    <widget type="label" version="2.0.0">
+      <name>Label_13</name>
+      <x>5</x>
+      <y>130</y>
+      <width>110</width>
+      <height>20</height>
+      <text>Accuracy ±</text>
+      <horizontal_alignment>0</horizontal_alignment>
+      <vertical_alignment>1</vertical_alignment>
+    </widget>
+    <widget type="textupdate" version="2.0.0">
+      <name>Text Update_14</name>
+      <x>120</x>
+      <y>130</y>
+      <width>145</width>
+      <height>20</height>
+      <pv_name>$(P):$(CH)_Unc</pv_name>
+      <show_units>true</show_units>
+      <horizontal_alignment>1</horizontal_alignment>
+      <vertical_alignment>1</vertical_alignment>
+      <tooltip>Analyzer's estimate, Binary and Purity modes</tooltip>
+    </widget>
+    <widget type="label" version="2.0.0">
+      <name>Label_15</name>
+      <x>5</x>
+      <y>155</y>
+      <width>110</width>
+      <height>20</height>
+      <text>Gas temp</text>
+      <horizontal_alignment>0</horizontal_alignment>
+      <vertical_alignment>1</vertical_alignment>
+    </widget>
+    <widget type="textupdate" version="2.0.0">
+      <name>Text Update_16</name>
+      <x>120</x>
+      <y>155</y>
+      <width>145</width>
+      <height>20</height>
+      <pv_name>$(P):$(CH)_TI</pv_name>
+      <show_units>true</show_units>
+      <horizontal_alignment>1</horizontal_alignment>
+      <vertical_alignment>1</vertical_alignment>
+    </widget>
+    <widget type="label" version="2.0.0">
+      <name>Label_17</name>
+      <x>5</x>
+      <y>180</y>
+      <width>110</width>
+      <height>20</height>
+      <text>Pressure</text>
+      <horizontal_alignment>0</horizontal_alignment>
+      <vertical_alignment>1</vertical_alignment>
+    </widget>
+    <widget type="textupdate" version="2.0.0">
+      <name>Text Update_18</name>
+      <x>120</x>
+      <y>180</y>
+      <width>145</width>
+      <height>20</height>
+      <pv_name>$(P):$(CH)_PI</pv_name>
+      <show_units>true</show_units>
+      <horizontal_alignment>1</horizontal_alignment>
+      <vertical_alignment>1</vertical_alignment>
+      <tooltip>Pressure used for the analysis</tooltip>
+    </widget>
+    <widget type="action_button" version="2.0.0">
+      <name>Action Button</name>
+      <x>185</x>
+      <y>205</y>
+      <width>80</width>
+      <height>22</height>
+      <actions>
+        <action type="open_display">
+          <file>$(GUI)/subpanels/bga244.bob</file>
+          <target>window</target>
+          <description>Details…</description>
+        </action>
+      </actions>
+      <text>Details…</text>
+      <tooltip>Open $(GUI)/subpanels/bga244.bob</tooltip>
+    </widget>
+  </widget>
+</display>

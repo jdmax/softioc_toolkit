@@ -1,0 +1,408 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Generated template; edit freely in Phoebus Display Builder. -->
+<display version="2.0.0">
+  <name>$(CH) BGA244 Gas Analyzer</name>
+  <macros>
+    <P>TGT:EXAMPLE</P>
+    <CH>CH</CH>
+  </macros>
+  <width>860</width>
+  <height>485</height>
+  <widget type="label" version="2.0.0">
+    <name>Title</name>
+    <x>0</x>
+    <y>0</y>
+    <width>860</width>
+    <height>30</height>
+    <text>$(CH) BGA244 Gas Analyzer</text>
+    <font>
+      <font name="Header 2" family="Liberation Sans" style="BOLD" size="18.0"/>
+    </font>
+    <foreground_color>
+      <color name="Header_ForeGround" red="255" green="255" blue="255"/>
+    </foreground_color>
+    <background_color>
+      <color name="Header_Background" red="77" green="77" blue="77"/>
+    </background_color>
+    <transparent>false</transparent>
+    <horizontal_alignment>1</horizontal_alignment>
+    <vertical_alignment>1</vertical_alignment>
+  </widget>
+  <widget type="group" version="2.0.0">
+    <name>Readbacks</name>
+    <x>10</x>
+    <y>40</y>
+    <width>280</width>
+    <height>235</height>
+    <style>0</style>
+    <widget type="label" version="2.0.0">
+      <name>Label_1</name>
+      <x>5</x>
+      <y>5</y>
+      <width>120</width>
+      <height>20</height>
+      <text>Status</text>
+      <horizontal_alignment>0</horizontal_alignment>
+      <vertical_alignment>1</vertical_alignment>
+    </widget>
+    <widget type="textupdate" version="2.0.0">
+      <name>Text Update_2</name>
+      <x>130</x>
+      <y>5</y>
+      <width>140</width>
+      <height>20</height>
+      <pv_name>$(P):$(CH)_Status</pv_name>
+      <show_units>false</show_units>
+      <horizontal_alignment>1</horizontal_alignment>
+      <vertical_alignment>1</vertical_alignment>
+    </widget>
+    <widget type="label" version="2.0.0">
+      <name>Label_3</name>
+      <x>5</x>
+      <y>30</y>
+      <width>120</width>
+      <height>20</height>
+      <text>Primary</text>
+      <horizontal_alignment>0</horizontal_alignment>
+      <vertical_alignment>1</vertical_alignment>
+    </widget>
+    <widget type="textupdate" version="2.0.0">
+      <name>Text Update_4</name>
+      <x>130</x>
+      <y>30</y>
+      <width>140</width>
+      <height>20</height>
+      <pv_name>$(P):$(CH)_RI1</pv_name>
+      <show_units>true</show_units>
+      <horizontal_alignment>1</horizontal_alignment>
+      <vertical_alignment>1</vertical_alignment>
+      <tooltip>Binary mode</tooltip>
+    </widget>
+    <widget type="label" version="2.0.0">
+      <name>Label_5</name>
+      <x>5</x>
+      <y>55</y>
+      <width>120</width>
+      <height>20</height>
+      <text>Secondary</text>
+      <horizontal_alignment>0</horizontal_alignment>
+      <vertical_alignment>1</vertical_alignment>
+    </widget>
+    <widget type="textupdate" version="2.0.0">
+      <name>Text Update_6</name>
+      <x>130</x>
+      <y>55</y>
+      <width>140</width>
+      <height>20</height>
+      <pv_name>$(P):$(CH)_RI2</pv_name>
+      <show_units>true</show_units>
+      <horizontal_alignment>1</horizontal_alignment>
+      <vertical_alignment>1</vertical_alignment>
+      <tooltip>Binary mode</tooltip>
+    </widget>
+    <widget type="label" version="2.0.0">
+      <name>Label_7</name>
+      <x>5</x>
+      <y>80</y>
+      <width>120</width>
+      <height>20</height>
+      <text>Purity dW/W</text>
+      <horizontal_alignment>0</horizontal_alignment>
+      <vertical_alignment>1</vertical_alignment>
+    </widget>
+    <widget type="textupdate" version="2.0.0">
+      <name>Text Update_8</name>
+      <x>130</x>
+      <y>80</y>
+      <width>140</width>
+      <height>20</height>
+      <pv_name>$(P):$(CH)_Purity</pv_name>
+      <show_units>true</show_units>
+      <horizontal_alignment>1</horizontal_alignment>
+      <vertical_alignment>1</vertical_alignment>
+      <tooltip>Purity mode</tooltip>
+    </widget>
+    <widget type="label" version="2.0.0">
+      <name>Label_9</name>
+      <x>5</x>
+      <y>105</y>
+      <width>120</width>
+      <height>20</height>
+      <text>Accuracy ±</text>
+      <horizontal_alignment>0</horizontal_alignment>
+      <vertical_alignment>1</vertical_alignment>
+    </widget>
+    <widget type="textupdate" version="2.0.0">
+      <name>Text Update_10</name>
+      <x>130</x>
+      <y>105</y>
+      <width>140</width>
+      <height>20</height>
+      <pv_name>$(P):$(CH)_Unc</pv_name>
+      <show_units>true</show_units>
+      <horizontal_alignment>1</horizontal_alignment>
+      <vertical_alignment>1</vertical_alignment>
+      <tooltip>Analyzer's estimate, Binary and Purity modes</tooltip>
+    </widget>
+    <widget type="label" version="2.0.0">
+      <name>Label_11</name>
+      <x>5</x>
+      <y>130</y>
+      <width>120</width>
+      <height>20</height>
+      <text>Gas temp</text>
+      <horizontal_alignment>0</horizontal_alignment>
+      <vertical_alignment>1</vertical_alignment>
+    </widget>
+    <widget type="textupdate" version="2.0.0">
+      <name>Text Update_12</name>
+      <x>130</x>
+      <y>130</y>
+      <width>140</width>
+      <height>20</height>
+      <pv_name>$(P):$(CH)_TI</pv_name>
+      <show_units>true</show_units>
+      <horizontal_alignment>1</horizontal_alignment>
+      <vertical_alignment>1</vertical_alignment>
+    </widget>
+    <widget type="label" version="2.0.0">
+      <name>Label_13</name>
+      <x>5</x>
+      <y>155</y>
+      <width>120</width>
+      <height>20</height>
+      <text>Pressure</text>
+      <horizontal_alignment>0</horizontal_alignment>
+      <vertical_alignment>1</vertical_alignment>
+    </widget>
+    <widget type="textupdate" version="2.0.0">
+      <name>Text Update_14</name>
+      <x>130</x>
+      <y>155</y>
+      <width>140</width>
+      <height>20</height>
+      <pv_name>$(P):$(CH)_PI</pv_name>
+      <show_units>true</show_units>
+      <horizontal_alignment>1</horizontal_alignment>
+      <vertical_alignment>1</vertical_alignment>
+      <tooltip>Pressure used for the analysis</tooltip>
+    </widget>
+    <widget type="label" version="2.0.0">
+      <name>Label_15</name>
+      <x>5</x>
+      <y>180</y>
+      <width>120</width>
+      <height>20</height>
+      <text>Speed of sound</text>
+      <horizontal_alignment>0</horizontal_alignment>
+      <vertical_alignment>1</vertical_alignment>
+    </widget>
+    <widget type="textupdate" version="2.0.0">
+      <name>Text Update_16</name>
+      <x>130</x>
+      <y>180</y>
+      <width>140</width>
+      <height>20</height>
+      <pv_name>$(P):$(CH)_SOS</pv_name>
+      <show_units>true</show_units>
+      <horizontal_alignment>1</horizontal_alignment>
+      <vertical_alignment>1</vertical_alignment>
+      <tooltip>Measured</tooltip>
+    </widget>
+    <widget type="label" version="2.0.0">
+      <name>Label_17</name>
+      <x>5</x>
+      <y>205</y>
+      <width>120</width>
+      <height>20</height>
+      <text>Normalized SOS</text>
+      <horizontal_alignment>0</horizontal_alignment>
+      <vertical_alignment>1</vertical_alignment>
+    </widget>
+    <widget type="textupdate" version="2.0.0">
+      <name>Text Update_18</name>
+      <x>130</x>
+      <y>205</y>
+      <width>140</width>
+      <height>20</height>
+      <pv_name>$(P):$(CH)_NSOS</pv_name>
+      <show_units>true</show_units>
+      <horizontal_alignment>1</horizontal_alignment>
+      <vertical_alignment>1</vertical_alignment>
+      <tooltip>At 20 C, 1 atm</tooltip>
+    </widget>
+  </widget>
+  <widget type="group" version="2.0.0">
+    <name>Settings</name>
+    <x>10</x>
+    <y>285</y>
+    <width>280</width>
+    <height>190</height>
+    <style>0</style>
+    <widget type="label" version="2.0.0">
+      <name>Label_19</name>
+      <x>5</x>
+      <y>5</y>
+      <width>120</width>
+      <height>20</height>
+      <text>Mode</text>
+      <horizontal_alignment>0</horizontal_alignment>
+      <vertical_alignment>1</vertical_alignment>
+    </widget>
+    <widget type="combo" version="2.0.0">
+      <name>Combo Box_20</name>
+      <x>130</x>
+      <y>5</y>
+      <width>140</width>
+      <height>20</height>
+      <pv_name>$(P):$(CH)_Mode</pv_name>
+      <items_from_pv>true</items_from_pv>
+    </widget>
+    <widget type="label" version="2.0.0">
+      <name>Label_21</name>
+      <x>5</x>
+      <y>35</y>
+      <width>120</width>
+      <height>20</height>
+      <text>Primary gas</text>
+      <horizontal_alignment>0</horizontal_alignment>
+      <vertical_alignment>1</vertical_alignment>
+    </widget>
+    <widget type="textentry" version="3.0.0">
+      <name>Text Entry_22</name>
+      <x>130</x>
+      <y>35</y>
+      <width>140</width>
+      <height>20</height>
+      <pv_name>$(P):$(CH)_GasP</pv_name>
+      <show_units>false</show_units>
+      <horizontal_alignment>1</horizontal_alignment>
+      <tooltip>CAS number (e.g. 14762-55-1), USER/name, or He3, He4, N2, Ar, H2, D2, Ne, O2, Air ...</tooltip>
+    </widget>
+    <widget type="textupdate" version="2.0.0">
+      <name>Text Update_23</name>
+      <x>130</x>
+      <y>57</y>
+      <width>140</width>
+      <height>20</height>
+      <pv_name>$(P):$(CH)_GasP_Name</pv_name>
+      <show_units>false</show_units>
+      <horizontal_alignment>0</horizontal_alignment>
+      <vertical_alignment>1</vertical_alignment>
+    </widget>
+    <widget type="label" version="2.0.0">
+      <name>Label_24</name>
+      <x>5</x>
+      <y>85</y>
+      <width>120</width>
+      <height>20</height>
+      <text>Secondary gas</text>
+      <horizontal_alignment>0</horizontal_alignment>
+      <vertical_alignment>1</vertical_alignment>
+    </widget>
+    <widget type="textentry" version="3.0.0">
+      <name>Text Entry_25</name>
+      <x>130</x>
+      <y>85</y>
+      <width>140</width>
+      <height>20</height>
+      <pv_name>$(P):$(CH)_GasS</pv_name>
+      <show_units>false</show_units>
+      <horizontal_alignment>1</horizontal_alignment>
+      <tooltip>CAS number (e.g. 7440-59-7), USER/name, or He3, He4, N2, Ar, H2, D2, Ne, O2, Air ...</tooltip>
+    </widget>
+    <widget type="textupdate" version="2.0.0">
+      <name>Text Update_26</name>
+      <x>130</x>
+      <y>107</y>
+      <width>140</width>
+      <height>20</height>
+      <pv_name>$(P):$(CH)_GasS_Name</pv_name>
+      <show_units>false</show_units>
+      <horizontal_alignment>0</horizontal_alignment>
+      <vertical_alignment>1</vertical_alignment>
+    </widget>
+    <widget type="label" version="2.0.0">
+      <name>Label_27</name>
+      <x>5</x>
+      <y>135</y>
+      <width>120</width>
+      <height>20</height>
+      <text>Pressure source</text>
+      <horizontal_alignment>0</horizontal_alignment>
+      <vertical_alignment>1</vertical_alignment>
+    </widget>
+    <widget type="textupdate" version="2.0.0">
+      <name>Text Update_28</name>
+      <x>130</x>
+      <y>135</y>
+      <width>140</width>
+      <height>20</height>
+      <pv_name>$(P):$(CH)_PSrc</pv_name>
+      <show_units>false</show_units>
+      <horizontal_alignment>1</horizontal_alignment>
+      <vertical_alignment>1</vertical_alignment>
+    </widget>
+    <widget type="label" version="2.0.0">
+      <name>Label_29</name>
+      <x>5</x>
+      <y>160</y>
+      <width>120</width>
+      <height>20</height>
+      <text>User pressure</text>
+      <horizontal_alignment>0</horizontal_alignment>
+      <vertical_alignment>1</vertical_alignment>
+    </widget>
+    <widget type="textentry" version="3.0.0">
+      <name>Text Entry_30</name>
+      <x>130</x>
+      <y>160</y>
+      <width>140</width>
+      <height>20</height>
+      <pv_name>$(P):$(CH)_PSet</pv_name>
+      <show_units>true</show_units>
+      <horizontal_alignment>1</horizontal_alignment>
+      <tooltip>Absolute pressure in the cell; used when the pressure source is User</tooltip>
+    </widget>
+  </widget>
+  <widget type="stripchart" version="2.1.0">
+    <name>Strip Chart</name>
+    <x>300</x>
+    <y>40</y>
+    <width>550</width>
+    <height>435</height>
+    <title/>
+    <show_toolbar>true</show_toolbar>
+    <show_legend>true</show_legend>
+    <time_range>30 minutes</time_range>
+    <y_axes>
+      <y_axis>
+        <title>Primary gas (%)</title>
+        <autoscale>true</autoscale>
+        <log_scale>false</log_scale>
+        <minimum>0.0</minimum>
+        <maximum>100.0</maximum>
+        <show_grid>true</show_grid>
+        <visible>true</visible>
+        <color>
+          <color red="0" green="0" blue="0"/>
+        </color>
+      </y_axis>
+    </y_axes>
+    <traces>
+      <trace>
+        <name>Primary gas</name>
+        <y_pv>$(P):$(CH)_RI1</y_pv>
+        <axis>0</axis>
+        <trace_type>2</trace_type>
+        <color>
+          <color red="0" green="0" blue="255"/>
+        </color>
+        <line_width>2</line_width>
+        <point_type>0</point_type>
+        <point_size>10</point_size>
+        <visible>true</visible>
+      </trace>
+    </traces>
+  </widget>
+</display>

@@ -2,7 +2,8 @@
 """
 IOC Commander — interactive curses TUI for Epics IOC screen sessions.
 
-    python tools/ioc_cli.py
+    ./commander.sh                    (from the deployment folder)
+    python core/tools/ioc_cli.py      (same thing)
 
 Keys (main view):
     ↑ / ↓       Select IOC
@@ -32,6 +33,7 @@ import asyncio
 import curses
 import os
 import re
+import shlex
 import subprocess
 import sys
 import time
@@ -47,10 +49,20 @@ _loop = asyncio.new_event_loop()
 asyncio.set_event_loop(_loop)
 
 # ── Paths ──────────────────────────────────────────────────────────────────────
-SETTINGS_FILE = os.path.normpath(
-    os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'settings.yaml')
-)
-PROJECT_ROOT = os.path.dirname(SETTINGS_FILE)
+# CORE_ROOT is the toolkit folder (master_ioc.py, ioc_manager.py), mounted as the
+# core/ submodule of a deployment. PROJECT_ROOT is the deployment folder holding
+# settings.yaml: the current folder if it has one, otherwise the folder core/ is in.
+CORE_ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
+
+def find_project_root():
+    for folder in (os.getcwd(), os.path.dirname(CORE_ROOT)):
+        if os.path.isfile(os.path.join(folder, 'settings.yaml')):
+            return folder
+    sys.exit('settings.yaml not found. Run Commander from the deployment folder.')
+
+PROJECT_ROOT  = find_project_root()
+SETTINGS_FILE = os.path.join(PROJECT_ROOT, 'settings.yaml')
+PYTHON        = shlex.quote(sys.executable)
 
 REFRESH_SECS    = 2          # auto-refresh interval
 LOG_TAIL        = 200        # max lines kept in log view
@@ -104,7 +116,8 @@ def start_ioc(settings, name):
     subprocess.run(['screen', '-dmS', name, 'bash'], check=False)
     time.sleep(0.5)
     screen = Screen(name)
-    screen.send_commands(f'python {os.path.join(PROJECT_ROOT, "master_ioc.py")} -i {name}')
+    screen.send_commands(f'cd {shlex.quote(PROJECT_ROOT)} && '
+                         f'{PYTHON} {shlex.quote(os.path.join(CORE_ROOT, "master_ioc.py"))} -i {name}')
     screen.enable_logs(lp)
     screen.send_commands('softioc.dbl()')
     return f'{name}: started'
@@ -129,7 +142,8 @@ def start_manager():
     subprocess.run(['screen', '-dmS', MANAGER_SCREEN, 'bash'], check=False)
     time.sleep(0.5)
     screen = Screen(MANAGER_SCREEN)
-    screen.send_commands(f'cd {PROJECT_ROOT} && python ioc_manager.py')
+    screen.send_commands(f'cd {shlex.quote(PROJECT_ROOT)} && '
+                         f'{PYTHON} {shlex.quote(os.path.join(CORE_ROOT, "ioc_manager.py"))}')
     return 'manager: started'
 
 def stop_manager():
@@ -1026,8 +1040,9 @@ def tui(stdscr):
 def main():
     os.chdir(PROJECT_ROOT)
     settings = load_settings()
-    os.environ['EPICS_CA_ADDR_LIST']      = settings['general']['epics_addr_list']
-    os.environ['EPICS_CA_AUTO_ADDR_LIST'] = 'NO'
+    if 'None' not in settings['general']['epics_addr_list']:
+        os.environ['EPICS_CA_ADDR_LIST']      = settings['general']['epics_addr_list']
+        os.environ['EPICS_CA_AUTO_ADDR_LIST'] = 'NO'
 
     # Suppress CA library disconnect/connect noise (written at the C fd level)
     # so it doesn't corrupt the curses display.

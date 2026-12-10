@@ -8,6 +8,7 @@ import logging
 import os
 import sys
 import datetime
+from devices.base_device import add_limit_severities
 
 
 async def main():
@@ -71,10 +72,11 @@ class DeviceIOC():
         self.pv_time = builder.aIn(f"MAN:{ioc}_time")
         self.pv_time.set(datetime.datetime.now().timestamp())
 
-        # Apply record settings, if they exist for the PV
+        # Apply record settings, if they exist for the PV. Alarm limits get their
+        # default severity unless the settings give one; PVs without limits don't alarm.
         for name, entry in self.device.pvs.items():
             if name in records:
-                for field, value in records[name].items():
+                for field, value in add_limit_severities(records[name]).items():
                     setattr(self.device.pvs[name], field, value)
 
     async def loop(self):
@@ -85,14 +87,18 @@ class DeviceIOC():
             self.pv_time.set(datetime.datetime.now().timestamp())   # set time of last successful update
 
 def load_settings():
-    """Load device settings from YAML settings file.
-    Argument parser allows '-s' to give a different folder, '-i' tells which IOC to run"""
+    """Load device settings from the deployment's settings.yaml.
+    Run from the deployment folder, or give it with '-s'. '-i' tells which IOC to run."""
 
     parser = argparse.ArgumentParser()
-    parser.add_argument("-s", help="Settings file folder, default is here.")
+    parser.add_argument("-s", help="Deployment folder holding settings.yaml, default is the current folder.")
     parser.add_argument("-i", help="Name of IOC to start")
     args = parser.parse_args()
     folder = args.s if args.s else '.'
+
+    # The toolkit folder (holding devices/) is already on sys.path as the script's folder.
+    # Add the deployment folder after it, so the deployment's own local_devices/ can be imported.
+    sys.path.insert(1, os.path.abspath(folder))
 
     with open(f'{folder}/settings.yaml') as f:  # Load settings from YAML files
         settings = yaml.load(f, Loader=yaml.FullLoader)

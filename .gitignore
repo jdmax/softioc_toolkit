@@ -2,6 +2,9 @@ __pycache__/
 *.py[cod]
 *.pyo
 .claude/
+.pytest_cache/
+venv/
+.venv/
 archive/
 logs/
 last.yaml
