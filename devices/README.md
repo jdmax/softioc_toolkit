@@ -162,8 +162,8 @@ The toolkit's logic IOCs are at `devices.logic.<module>`:
 | `devices.logic.archiver` | For each running IOC, archives the PVs listed under its `records:` in `settings.yaml` to daily CSV files under `archive_path`, when a value moves past the deadband or the time increment passes. Screen: `logic/gui/archive.bob`. |
 | `devices.logic.status_ioc` | State machine that switches target states (Empty, Filling, Full, …) and pushes alarm limits and values for each state from `states.yaml` in the deployment folder. |
 
-A deployment's own logic IOCs go in its `logic_devices/` folder and are
-referenced as `logic_devices.<module>`.
+A deployment's own drivers go in its `local_devices/` folder and are
+referenced as `local_devices.<module>`.
 
 ## Example settings
 

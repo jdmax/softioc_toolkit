@@ -95,7 +95,7 @@ def load_settings():
     folder = args.s if args.s else '.'
 
     # The toolkit folder (holding devices/) is already on sys.path as the script's folder.
-    # Add the deployment folder after it, so the deployment's own logic_devices/ can be imported.
+    # Add the deployment folder after it, so the deployment's own local_devices/ can be imported.
     sys.path.insert(1, os.path.abspath(folder))
 
     with open(f'{folder}/settings.yaml') as f:  # Load settings from YAML files

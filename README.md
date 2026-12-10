@@ -27,7 +27,7 @@ git submodule at `core/`:
 mylab_epics/                  ← a deployment repository
 ├── core/                     ← git submodule: this toolkit
 ├── settings.yaml             ← the lab's IOCs: PV prefix, devices, addresses, alarm limits
-├── logic_devices/            ← drivers that only make sense for this lab (optional)
+├── local_devices/            ← drivers that only make sense for this lab (optional)
 ├── gui/                      ← the lab's Phoebus screens
 ├── commander.sh              ← wrappers that run core/ scripts from this folder
 └── start_ioc_manager.sh
@@ -69,14 +69,14 @@ softioc_toolkit/
 ```
 
 All scripts work on the deployment in the **current folder**: they read `settings.yaml`
-from it, write `logs/` and `archive/` there, and import `logic_devices.*` from it. Drivers
+from it, write `logs/` and `archive/` there, and import `local_devices.*` from it. Drivers
 are imported from the toolkit, so module paths in `settings.yaml` look like this:
 
 | Driver type | Module path |
 |---|---|
 | Instrument driver | `devices.instruments.<name>` |
 | Toolkit logic IOC (archiver, status) | `devices.logic.<name>` |
-| Deployment-specific driver | `logic_devices.<name>` |
+| Deployment-specific driver | `local_devices.<name>` |
 
 ## Creating a new deployment
 
@@ -112,7 +112,7 @@ The template gives you:
 | `README.md` | Replace MYLAB with your deployment's name and prefix |
 | `commander.sh`, `start_ioc_manager.sh` | Keep as they are |
 | `.gitignore` | Keep; it ignores `venv/`, `logs/`, `archive/` and runtime state |
-| `logic_devices/` | Keep for your own drivers, or delete if you have none |
+| `local_devices/` | Keep for your own drivers, or delete if you have none |
 | `states.yaml` | Only used by the status IOC; delete it if you don't use one |
 | `gui/liquifier.bob` | Example operator screen; replace with your own |
 
@@ -217,7 +217,9 @@ Deployments made before the toolkit became a submodule have copies of `master_io
 3. Copy `commander.sh`, `start_ioc_manager.sh` and `.gitignore` from `core/examples/deployment/`.
 4. In `settings.yaml`, change `logic_devices.archiver` and `logic_devices.status_ioc` to
    `devices.logic.archiver` and `devices.logic.status_ioc`, if you use them.
-   `devices.instruments.*` paths don't change.
+   `devices.instruments.*` paths don't change. If you have drivers of your own in
+   `logic_devices/`, rename the folder to `local_devices/`
+   (`git mv logic_devices local_devices`) and change their paths to `local_devices.<name>`.
 5. Recreate the venv from `core/requirements.txt`, and test each IOC with
    `python core/master_ioc.py -i <name>`.
 
@@ -296,7 +298,7 @@ writing a new driver are documented in [`devices/README.md`](devices/README.md).
 To add a driver, put it in `devices/instruments/` here, not in a deployment, so every
 deployment can use it. Add a matching `devices/instruments/examples/<driver>.yaml`, and run
 the tests (below). Only drivers that make no sense outside one deployment belong in that
-deployment's `logic_devices/`.
+deployment's `local_devices/`.
 
 ## Logic IOCs
 
