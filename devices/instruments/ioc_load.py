@@ -8,6 +8,9 @@ class Device(BaseDevice):
     Monitor total resource intensity specifically for master_ioc.py instances.
     Calculates aggregate CPU and Memory for all IOCs managed in screens,
     excluding the ioc_heath IOC itself (which can use up to 3% CPU).
+
+    The PVs have no alarm severities by default, since sensible limits depend on
+    the host. Set limits and severities with 'records' in settings to alarm.
     """
 
     def __init__(self, device_name, settings):
@@ -22,8 +25,7 @@ class Device(BaseDevice):
             f'TOTAL_IOC_CPU',
             initial_value=0,
             EGU='%',
-            PREC=2,
-            **self.sevr
+            PREC=2
         )
 
         # Aggregate Memory usage of all master_ioc instances
@@ -31,15 +33,13 @@ class Device(BaseDevice):
             f'TOTAL_IOC_MEM',
             initial_value=0,
             EGU='MB',
-            PREC=1,
-            **self.sevr
+            PREC=1
         )
 
         # Count of running master_ioc processes found
         self.pvs['IOC_COUNT'] = builder.longIn(
             f'IOC_COUNT',
-            initial_value=0,
-            **self.sevr
+            initial_value=0
         )
 
     def _create_connection(self):
