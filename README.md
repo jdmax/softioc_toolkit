@@ -332,7 +332,7 @@ Two IOCs in `devices/logic/` don't talk to hardware. Both are optional.
 
 ## Developing the toolkit
 
-Test changes against the example deployment without making a deployment repository, by
+Test changes against the deployment template without making a deployment repository, by
 running the toolkit scripts from `template/`:
 
 ```bash
