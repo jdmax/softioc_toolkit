@@ -1232,7 +1232,7 @@ dshow(1);
 /* ---------- getting started ---------- */
 const GO=[
  ['Clone your new repository','Use the empty repository you made on GitHub.','git clone https://github.com/<you>/mylab_epics.git\ncd mylab_epics'],
- ['Add the toolkit and the template','<code>-b main</code> makes later updates follow the toolkit’s main branch.','git submodule add -b main https://github.com/jdmax/softioc_toolkit.git core\ncp -r core/examples/deployment/. .'],
+ ['Add the toolkit and the template','<code>-b main</code> makes later updates follow the toolkit’s main branch.','git submodule add -b main https://github.com/jdmax/softioc_toolkit.git core\ncp -r core/template/. .'],
  ['Describe your instruments','Set <code>general.prefix</code> and replace the example IOCs in <code>settings.yaml</code> with your own. Each driver’s entry is in <code>core/devices/instruments/examples/</code>; check it in the <a href="#settings">playground</a> above.','ls core/devices/instruments/examples/\ncat core/devices/instruments/examples/tpg_26x.yaml'],
  ['Install and test one IOC','The IOC runs in the foreground and opens the softioc shell; <code>softioc.dbl()</code> lists its PVs and Ctrl+D exits.','python -m venv venv\nsource venv/bin/activate\npip install -r core/requirements.txt\npython core/master_ioc.py -i ioc_load'],
  ['Commit, deploy and run','On the lab machine, clone with submodules, make the venv again, then start the manager and every autostart IOC.','git add .\ngit commit -m "New deployment from softioc_toolkit"\ngit push -u origin main\n\n# on the lab machine\ngit clone --recurse-submodules https://github.com/<you>/mylab_epics.git\n./start_ioc_manager.sh\ncaput MYLAB:MAN:all 1']

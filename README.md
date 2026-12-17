@@ -42,8 +42,7 @@ A fix or new driver is made once here, and each deployment picks it up by updati
 `core/` submodule, when it is ready to. Each deployment stays pinned to a known toolkit
 commit until then.
 
-[Create a new deployment](#creating-a-new-deployment) from the template in
-`examples/deployment/`.
+[Create a new deployment](#creating-a-new-deployment) from the template in `template/`.
 
 ## Repository layout
 
@@ -70,8 +69,7 @@ softioc_toolkit/
 │   ├── stress_test.py        ← burst-write throughput benchmark
 │   └── vaunix_shim/          ← USB-to-TCP shim for Vaunix Lab Bricks (runs on a Pi)
 ├── docs/index.html           ← interactive introduction, served by GitHub Pages
-└── examples/
-    └── deployment/           ← template for a new deployment repository
+└── template/                 ← template for a new deployment repository
 ```
 
 All scripts work on the deployment in the **current folder**: they read `settings.yaml`
@@ -104,7 +102,7 @@ For a deployment with no remote yet, use `mkdir mylab_epics && cd mylab_epics &&
 
 ```bash
 git submodule add -b main https://github.com/jdmax/softioc_toolkit.git core
-cp -r core/examples/deployment/. .
+cp -r core/template/. .
 ```
 
 `-b main` makes `git submodule update --remote` follow the toolkit's `main` branch. To
@@ -221,7 +219,7 @@ Deployments made before the toolkit became a submodule have copies of `master_io
    `git rm -r master_ioc.py ioc_manager.py commander.sh start_ioc_manager.sh requirements.txt tools devices`
    (and `.gitmodules` if it only listed `devices`).
 2. Add the toolkit: `git submodule add -b main https://github.com/jdmax/softioc_toolkit.git core`.
-3. Copy `commander.sh`, `start_ioc_manager.sh` and `.gitignore` from `core/examples/deployment/`.
+3. Copy `commander.sh`, `start_ioc_manager.sh` and `.gitignore` from `core/template/`.
 4. In `settings.yaml`, change `logic_devices.archiver` and `logic_devices.status_ioc` to
    `devices.logic.archiver` and `devices.logic.status_ioc`, if you use them.
    `devices.instruments.*` paths don't change. If you have drivers of your own in
@@ -335,12 +333,12 @@ Two IOCs in `devices/logic/` don't talk to hardware. Both are optional.
 ## Developing the toolkit
 
 Test changes against the example deployment without making a deployment repository, by
-running the toolkit scripts from `examples/deployment/`:
+running the toolkit scripts from `template/`:
 
 ```bash
-cd examples/deployment
-python ../../master_ioc.py -i ioc_load
-bash ../../commander.sh
+cd template
+python ../master_ioc.py -i ioc_load
+bash ../commander.sh
 ```
 
 Run the driver tests from the toolkit folder (they need `softioc`, `PyYAML` and `pytest`):
