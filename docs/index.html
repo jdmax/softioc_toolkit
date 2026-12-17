@@ -1,0 +1,1248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How softioc_toolkit works</title>
+<meta name="description" content="An interactive explainer for softioc_toolkit, a Python framework that runs lab instruments as EPICS soft IOCs. Control a simulated helium liquifier lab from a mock Phoebus screen beside its P&amp;ID drawing and watch each write travel over Ethernet to the instrument, step through a diagram of the software, edit a settings.yaml and watch the PV names and alarm limits it produces, drive a simulated IOC manager from a terminal, build a mock Phoebus operator screen from templates, and see how deployments pin the toolkit as a git submodule. Green and pink blocks, a P&amp;ID-style lab drawing and a dark terminal; a tutorial and getting-started guide.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Schibsted+Grotesk:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#fff,#04140d);--ink:light-dark(#0b0b0b,#e6f2ec);--mute:light-dark(#4b524e,#9db7aa);
+--em:light-dark(#00a86b,#0b6e4a);--emInk:light-dark(#000,#effff7);--emSoft:light-dark(#e3f7ee,#0b2a1e);
+--pink:light-dark(#ffd6e0,#3a1c26);--pinkInk:light-dark(#000,#ffe6ee);
+--line:light-dark(#d5dbd8,#1f3d31);--panel:light-dark(#fff,#081d15);--soft:light-dark(#f3f6f4,#0a2219);
+--ok:#2fd08a;--minor:#f2b705;--major:#ff4d43;--inv:#d65cff;--term:#06110c;--termInk:#d5f1e3;--termMute:#7fa594}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:24px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Schibsted Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,64px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-weight:800;font-size:clamp(36px,5.2vw,52px);line-height:1.05;margin:0 0 14px;letter-spacing:-.01em}
+h2{font-weight:800;font-size:clamp(28px,3.6vw,40px);line-height:1.08;margin:0 0 12px;letter-spacing:-.01em}
+h3{font-size:18px;margin:0 0 6px;font-weight:700}
+p{margin:0 0 12px;max-width:68ch}
+a{color:inherit;text-underline-offset:3px}
+code,pre,.mono,kbd{font-family:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace}
+code{font-size:.92em;overflow-wrap:anywhere}
+pre,.scroll{overflow-x:auto}
+.lead{font-size:clamp(17px,1.6vw,19px);max-width:62ch}
+.mute{color:var(--mute)}
+small,.small{font-size:14px}
+button,select,input,textarea{font:inherit;color:inherit}
+.btn{min-height:44px;padding:0 16px;border-radius:8px;border:1.5px solid currentColor;background:transparent;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+.btn.solid{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:3px solid var(--em);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+
+/* top */
+header.band{background:var(--em);color:var(--emInk);padding-bottom:0}
+.top{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:baseline;font-weight:700;margin-bottom:clamp(20px,3vw,36px)}
+.top a{font-weight:500}
+nav.scroll{display:flex;gap:6px;padding-block:14px 18px;border-top:1.5px solid color-mix(in srgb,currentColor 25%,transparent);margin-top:clamp(20px,3vw,32px)}
+nav.scroll a{flex:none;text-decoration:none;font-weight:700;padding:10px 12px;border-radius:999px}
+nav.scroll a:hover{background:color-mix(in srgb,currentColor 12%,transparent)}
+
+/* diagram */
+.stage{background:var(--panel);color:var(--ink);border:1.5px solid var(--line);border-radius:16px;padding:clamp(14px,2.4vw,28px);margin-top:20px}
+.intro{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:0 36px}
+.intro .lead{max-width:none}
+.labcard{background:var(--panel);color:var(--ink);border-radius:16px 16px 0 0;padding:clamp(10px,2vw,24px)}
+#labsvg{display:block;width:100%;height:auto}
+#labsvg text{fill:var(--ink);font-family:"Schibsted Grotesk",system-ui,sans-serif}
+#labsvg .zn{fill:var(--soft)}
+#labsvg .zt{font-size:18px;font-weight:800}
+#labsvg .lb{font-size:15px;font-weight:500}
+#labsvg .mu,#labsvg .sm{fill:var(--mute)}
+#labsvg .sm{font-size:13px}
+#labsvg .b{font-weight:700}
+#labsvg .em{fill:var(--em);font-weight:700}
+#labsvg .eq{fill:var(--panel);stroke:var(--ink);stroke-width:2}
+#labsvg .eqw{fill:var(--panel);stroke:var(--ink);stroke-width:2.5}
+#labsvg .eqln{fill:none;stroke:var(--ink);stroke-width:2}
+#labsvg .pl{fill:none;stroke:var(--ink);stroke-width:3.5}
+#labsvg .vlv,#labsvg .arr{fill:var(--ink)}
+#labsvg .htr{fill:none;stroke:var(--major);stroke-width:2}
+#labsvg .tap{fill:none;stroke:var(--ink);stroke-width:1.6}
+#labsvg .sl{fill:none;stroke:var(--mute);stroke-width:1.6;stroke-dasharray:6 5}
+#labsvg .rs{fill:none;stroke:var(--ink);stroke-width:2}
+#labsvg .eth{fill:none;stroke:var(--em);stroke-width:4;stroke-dasharray:12 6;animation:flow2 1.2s linear infinite}
+@keyframes flow2{to{stroke-dashoffset:-18}}
+#labsvg .bub circle{fill:var(--panel);stroke:var(--ink);stroke-width:2;transition:fill .3s}
+#labsvg .bub circle.off{stroke-dasharray:4 4}
+#labsvg .bub line{stroke:var(--ink);stroke-width:1.5}
+#labsvg .tg{font-size:14px;font-weight:800;text-anchor:middle}
+#labsvg .tn{font-size:13px;text-anchor:middle}
+#labsvg .bub.al text{fill:#000}
+#labsvg .pvn,#labsvg .mo{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:13px}
+#labsvg .pvn{fill:var(--mute)}
+#labsvg .val{font-size:16px;font-weight:700}
+#labsvg .box{fill:var(--panel);stroke:var(--ink);stroke-width:2}
+#labsvg .bt{font-size:15px;font-weight:700}
+#labsvg [data-i]{cursor:pointer;outline:none}
+#labsvg [data-i]:hover .box,#labsvg [data-i]:hover circle{stroke:var(--em)}
+#labsvg [data-i].sel .box,#labsvg [data-i].sel>circle{stroke:var(--em);stroke-width:4}
+#labsvg [data-i]:focus-visible .box,#labsvg [data-i]:focus-visible>circle{stroke:var(--em);stroke-width:4}
+.labcap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px 28px;border-top:1.5px solid var(--line);margin-top:12px;padding-top:16px}
+.labcap h3{font-size:20px}
+@media(max-width:820px){.labcap{grid-template-columns:minmax(0,1fr)}}
+#diag{position:relative;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px 48px}
+#links{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+#links path{fill:none;stroke:var(--line);stroke-width:2}
+#links path.on{stroke:var(--em);stroke-width:3;stroke-dasharray:7 6;animation:flow .9s linear infinite}
+@keyframes flow{to{stroke-dashoffset:-13}}
+.col{display:flex;flex-direction:column;gap:12px;position:relative;z-index:1}
+.col.mid{justify-content:center}
+.col>h4{margin:0;font-size:14px;font-weight:700;color:var(--mute)}
+.nd{background:var(--panel);border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;transition:opacity .25s,border-color .25s,background .25s;cursor:pointer}
+.nd b{display:block;font-size:16px}
+.nd span{display:block;font:13px/1.45 "JetBrains Mono",ui-monospace,monospace;color:var(--mute);overflow-wrap:anywhere}
+.grp{border:1.5px dashed var(--line);border-radius:14px;padding:8px;display:flex;flex-direction:column;gap:8px;transition:opacity .25s,border-color .25s}
+.grp>small{color:var(--mute);padding-left:4px}
+#diag.focus .nd,#diag.focus .grp{opacity:.38}
+#diag.focus .on{opacity:1;border-color:var(--em)}
+#diag.focus .nd.on{background:var(--emSoft)}
+#diag.focus .grp.on .nd{opacity:1}
+#diag.focus .grp.on .nd:not(.on){opacity:.6}
+.cap{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px 24px;align-items:center;border-top:1.5px solid var(--line);margin-top:clamp(14px,2vw,24px);padding-top:16px}
+.cap h3{font-size:20px}
+.cap p{margin:0;min-height:3.1em}
+.dots{display:flex;gap:6px;margin-top:10px}
+.dots button{width:28px;height:28px;border-radius:50%;border:1.5px solid var(--line);background:none;cursor:pointer;font-size:13px;font-weight:700;color:var(--mute)}
+.dots button.on{background:var(--em);border-color:var(--em);color:#000}
+@media(max-width:820px){#diag{grid-template-columns:minmax(0,1fr);gap:14px}#links{display:none}.cap{grid-template-columns:minmax(0,1fr)}}
+
+/* sections */
+section.band:nth-of-type(even){background:var(--soft)}
+.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:clamp(16px,3vw,36px);align-items:start;margin-top:20px}
+@media(max-width:900px){.split{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--panel);border:1.5px solid var(--line);border-radius:14px;padding:clamp(14px,2vw,20px)}
+label{font-weight:700;display:block;margin-bottom:6px}
+select,input[type=number],input[type=text]{min-height:44px;font-size:16px;border:1.5px solid var(--line);border-radius:8px;background:var(--panel);padding:0 10px}
+textarea{width:100%;min-height:520px;font:14px/1.5 "JetBrains Mono",ui-monospace,monospace;border:1.5px solid var(--line);border-radius:10px;padding:12px;background:var(--panel);resize:vertical;tab-size:2}
+.msg{border-radius:8px;padding:8px 12px;margin:0 0 8px;font-size:15px}
+.msg.err{background:color-mix(in srgb,var(--major) 18%,transparent)}
+.msg.warn{background:color-mix(in srgb,var(--minor) 24%,transparent)}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{text-align:left;font-size:14px;color:var(--mute);font-weight:700;padding:6px 8px;border-bottom:1.5px solid var(--line)}
+td{padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+td.pv{font:14px/1.4 "JetBrains Mono",ui-monospace,monospace;overflow-wrap:anywhere}
+@media(min-width:601px){td.pv{white-space:nowrap;overflow-wrap:normal}}
+.ioc-h{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;margin:22px 0 6px}
+.ioc-h:first-child{margin-top:0}
+.ioc-h b{font-size:18px}
+.chip{display:inline-block;border-radius:6px;padding:1px 7px;font-size:13px;font-weight:700;margin:1px 4px 1px 0;white-space:nowrap}
+.MAJOR{background:var(--major);color:#000}.MINOR{background:var(--minor);color:#000}.NO_ALARM{background:var(--ok);color:#000}.INVALID{background:var(--inv);color:#000}
+.tester{margin-top:20px;border-top:1.5px solid var(--line);padding-top:16px}
+.zone{position:relative;height:22px;border-radius:6px;margin:14px 0 4px}
+.zone i{position:absolute;top:-6px;bottom:-6px;width:4px;margin-left:-2px;background:var(--ink);border-radius:2px}
+.zl{position:relative;height:20px;font:13px "JetBrains Mono",monospace;color:var(--mute)}
+.zl span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+input[type=range]{width:100%;min-height:44px;accent-color:var(--em)}
+.big{font-size:clamp(22px,3vw,30px);font-weight:800}
+
+/* simulator */
+#run{background:var(--pink);color:var(--pinkInk)}
+.sim{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(12px,2vw,20px);margin-top:20px}
+@media(max-width:980px){.sim{grid-template-columns:minmax(0,1fr)}}
+.term{background:var(--term);color:var(--termInk);border-radius:14px;padding:14px;font:14px/1.5 "JetBrains Mono",ui-monospace,Menlo,Consolas,monospace}
+.term .t{color:var(--termMute)}
+.term h3{font-family:"Schibsted Grotesk",system-ui,sans-serif;color:#fff;font-size:16px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.cmdr{width:100%;font-size:14px}
+.cmdr th{color:var(--termMute);border-color:#1d3a2d;font-size:13px}
+.cmdr td{border-color:#14281f;padding:8px}
+.cmdr tr.sel td{background:#123326}
+.cmdr tbody tr{cursor:pointer}
+.st-running{color:var(--ok)}.st-starting{color:var(--minor)}.st-stopped{color:var(--termMute)}
+.late{color:var(--minor)}
+.pvs{margin-top:12px;border-top:1px solid #1d3a2d;padding-top:10px}
+.pvrow{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:4px 12px;padding:4px 0;align-items:center}
+.pvrow .v{text-align:right;font-weight:600}
+.sev{font-size:13px;font-weight:700;padding:0 6px;border-radius:4px;color:#000}
+.tbtn{min-height:44px;padding:0 12px;border-radius:8px;border:1.5px solid #3c6655;background:#0d2219;color:#e6fff3;font:600 14px "JetBrains Mono",monospace;cursor:pointer}
+.tbtn:hover{border-color:var(--ok)}
+.tbtn.warn{border-color:#8a5a14}
+#out{height:360px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;margin:0}
+#out .c{color:#fff}#out .e{color:#ff8a80}#out .n{color:var(--termMute)}
+.prompt{display:flex;gap:8px;align-items:center;border-top:1px solid #1d3a2d;margin-top:8px;padding-top:8px}
+.prompt span{color:var(--ok);flex:none}
+.prompt input{flex:1;min-height:44px;background:transparent;border:0;color:#fff;font:16px "JetBrains Mono",monospace;padding:0}
+.prompt input:focus{outline:none}
+.prompt:focus-within{box-shadow:0 2px 0 var(--ok)}
+.quick{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.quick .tbtn{font-size:13px;min-height:40px}
+
+/* repos */
+.tree{list-style:none;margin:0;padding:0;font:14px/1.5 "JetBrains Mono",ui-monospace,monospace}
+.tree li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;padding:6px 10px;border-radius:8px;align-items:center}
+.tree li.tk{background:var(--emSoft)}
+.tree li.dp{background:color-mix(in srgb,var(--pink) 60%,transparent)}
+.tree li b{font-weight:600}
+.tree .tag{font:700 13px "Schibsted Grotesk",sans-serif;color:var(--mute)}
+.tree .d{color:var(--mute);font-family:"Schibsted Grotesk",sans-serif;display:block}
+.pins{display:grid;gap:10px 0;align-items:center;margin:8px 0 12px}
+.pins .nm{font-weight:700;padding-right:10px;line-height:1.2}
+.pins .nm small{display:block;font-weight:400;color:var(--mute);font-size:13px}
+.trk{position:relative;height:28px}
+.trk:before{content:"";position:absolute;left:0;right:0;top:13px;height:2px;background:var(--line)}
+.cm{position:absolute;top:6px;width:16px;height:16px;margin-left:-8px;border-radius:50%;background:var(--panel);border:2.5px solid var(--em);cursor:pointer;padding:0}
+.cm.new{background:var(--em)}
+.pin{position:absolute;top:2px;height:24px;margin-left:-12px;width:24px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:var(--ink);transition:left .5s}
+@media(prefers-reduced-motion:reduce){.pin{transition:none}}
+.cmdbox{background:var(--term);color:var(--termInk);border-radius:10px;padding:12px 14px;font:14px/1.5 "JetBrains Mono",monospace;white-space:pre-wrap;overflow-wrap:anywhere;min-height:5.5em}
+
+
+/* phoebus mock */
+.phsplit{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(0,1fr);gap:clamp(16px,3vw,32px);align-items:start;margin-top:20px}
+@media(max-width:980px){.phsplit{grid-template-columns:minmax(0,1fr)}}
+.phwin{color-scheme:light;position:relative;background:#f0f0f0;color:#000;border:1px solid #a9a9a9;border-radius:10px;overflow:hidden;box-shadow:0 12px 32px rgba(0,0,0,.18);font:14px/1.3 "Liberation Sans",Arial,"Helvetica Neue",sans-serif}
+.phbar{background:#d9d9d9;border-bottom:1px solid #b0b0b0;display:flex;align-items:flex-end;gap:4px;padding:7px 8px 0}
+.phbar .tab{background:#f0f0f0;border:1px solid #b0b0b0;border-bottom:0;border-radius:5px 5px 0 0;padding:5px 12px;font-size:13px;margin-bottom:-1px}
+.phbar .tab.dim{background:#cacaca;color:#333}
+.phbody{padding:12px 14px 16px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 16px}
+@media(max-width:620px){.phbody{grid-template-columns:minmax(0,1fr)}}
+.phtitle{grid-column:1/-1;font-weight:700;font-size:20px;padding:2px 0 4px}
+.phcol{display:flex;flex-direction:column;gap:14px}
+.pg{position:relative;border:1px solid #5f5f5f;padding:14px 10px 8px;margin-top:8px}
+.pgt{position:absolute;top:-9px;left:8px;background:#f0f0f0;padding:0 4px;font-size:13px}
+.pr{display:grid;grid-template-columns:minmax(0,1fr) minmax(8.5em,10.5em);gap:8px;align-items:center;margin:5px 0}
+.tu{background:#fbfbfb;border:1px solid #c4c4c4;padding:3px 6px;min-height:30px;display:flex;align-items:center;justify-content:flex-end;white-space:nowrap;overflow:hidden;font-variant-numeric:tabular-nums}
+.tu[data-s=MINOR],.te[data-s=MINOR]{border:2px solid rgb(255,128,0)}
+.tu[data-s=MAJOR],.te[data-s=MAJOR]{border:2px solid rgb(255,0,0)}
+.tu.dis,.te.dis,.cb.dis{border:2px dashed rgb(200,0,200);color:#7a7a7a;font-style:italic}
+.tu.dis{justify-content:flex-start;font-size:13px}
+.te{width:100%;background:#fff;border:1px solid #8a8a8a;min-height:30px;padding:0 6px;text-align:right;font:16px "Liberation Sans",Arial,sans-serif;color:#000;border-radius:0}
+.te:focus{outline:2px solid #3b8ee8;outline-offset:0}
+.cb{width:100%;appearance:none;-webkit-appearance:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0h10L5 6z' fill='%23333'/%3E%3C/svg%3E") no-repeat right 8px center,linear-gradient(#fdfdfd,#dedede);border:1px solid #9c9c9c;border-radius:3px;min-height:32px;padding:0 24px 0 8px;font:16px "Liberation Sans",Arial,sans-serif;color:#000}
+.cb option{background:#fff;color:#000}
+.ab{min-height:32px;padding:0 12px;background:linear-gradient(#fbfbfb,#d8d8d8);border:1px solid #969696;border-radius:3px;font:14px "Liberation Sans",Arial,sans-serif;color:#000;cursor:pointer}
+.ab:hover{background:linear-gradient(#fff,#e6e6e6)}
+#chart{display:block;width:100%;background:#fff;border:1px solid #c4c4c4}
+#chart text{font:12px Arial,sans-serif;fill:#444}
+.leg{display:flex;flex-wrap:wrap;gap:2px 14px;font-size:13px;margin-top:6px}.leg span{white-space:nowrap}
+.leg i{display:inline-block;width:14px;height:3px;vertical-align:middle;margin-right:5px}
+.iocg{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(6.5em,7em) 4.2em;gap:5px 8px;align-items:center;font-size:13px}
+.iocg .h{color:#555;font-size:13px}
+.iocg .cb{min-height:30px;font-size:16px}
+.iocg .hb{min-height:28px;justify-content:center;border:1px solid #b5b5b5}
+.blk{cursor:pointer;position:relative}
+.phwin.edit .blk{outline:2px dashed #00a86b;outline-offset:3px}
+.phwin.edit .blk::after{content:attr(data-f);position:absolute;top:-12px;right:4px;background:#00a86b;color:#000;font:600 13px "JetBrains Mono",monospace;padding:0 6px;border-radius:4px;z-index:2;pointer-events:none;white-space:nowrap}
+.phwin .blk.sel{outline:3px solid #00a86b;outline-offset:3px}
+.phpop{position:absolute;top:56px;right:16px;width:min(340px,calc(100% - 32px));background:#f0f0f0;border:1px solid #888;border-radius:6px;box-shadow:0 14px 36px rgba(0,0,0,.3);z-index:5}
+.phpop .pophead{justify-content:space-between;border-radius:6px 6px 0 0}
+.phpop .x{background:none;border:0;font-size:22px;line-height:1;min-width:44px;min-height:36px;cursor:pointer;color:#222}
+.popbody{padding:10px 12px 12px}
+.phsteps{margin:16px 0 12px;padding-left:1.3em;display:flex;flex-direction:column;gap:8px}
+#phr code{color:var(--ink)}
+#phx{white-space:pre;overflow-x:auto;overflow-wrap:normal}
+
+/* driver */
+.codewrap{background:var(--term);color:var(--termInk);border-radius:14px;padding:12px 0;font:14px/1.6 "JetBrains Mono",ui-monospace,monospace}
+.codewrap .fn{color:var(--termMute);padding:0 16px 8px;font-size:13px}
+.ln{display:block;white-space:pre;padding:0 16px 0 0;transition:background .2s}
+.ln:before{content:attr(data-n);display:inline-block;width:3.2em;padding-right:1em;text-align:right;color:#4f7565}
+.ln.on{background:#1b4533;color:#fff}
+.steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.steps button{width:100%;text-align:left;background:var(--panel);border:1.5px solid var(--line);border-radius:10px;padding:10px 14px;cursor:pointer;min-height:44px}
+.steps button b{display:block}
+.steps button span{display:none;color:var(--mute);font-size:15px;margin-top:4px}
+.steps button.on{border-color:var(--em);background:var(--emSoft)}
+.steps button.on span{display:block}
+.steps code{color:var(--ink)}
+
+/* start */
+ol.go{list-style:none;counter-reset:s;padding:0;margin:20px 0 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:16px}
+ol.go>li{counter-increment:s;background:var(--panel);border:1.5px solid var(--line);border-radius:14px;padding:16px}
+ol.go>li h3:before{content:counter(s);display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--em);color:#000;font-size:15px;margin-right:10px}
+.cp{position:relative;margin-top:10px}
+.cp pre{background:var(--term);color:var(--termInk);border-radius:10px;padding:12px 14px;margin:0;font-size:14px;line-height:1.55}
+.cp button{position:absolute;top:6px;right:6px;min-height:36px;padding:0 10px;border-radius:6px;border:1px solid #3c6655;background:#0d2219;color:#e6fff3;font:600 13px "Schibsted Grotesk",sans-serif;cursor:pointer}
+footer.band{background:var(--em);color:var(--emInk)}
+footer p{max-width:none}
+@media(prefers-reduced-motion:reduce){#links path.on,#labsvg .eth{animation:none}.nd,.grp,.ln{transition:none}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:6.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6em;margin-inline-start:-6.5em;white-space:normal;color:var(--mute);font:13px "Schibsted Grotesk",sans-serif}.stack td:empty{display:none}}
+
+/* compact live lab */
+.livegrid{display:grid;grid-template-columns:minmax(0,1.22fr) minmax(0,1fr);gap:16px;align-items:start}
+@media(max-width:1100px){.livegrid{grid-template-columns:minmax(0,1fr)}}
+#labsvg{min-width:560px}
+.try{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-bottom:12px}
+.chipb{min-height:40px;padding:0 14px;border-radius:999px;border:1.5px solid var(--line);background:var(--panel);color:var(--ink);font:600 14px "Schibsted Grotesk",system-ui,sans-serif;cursor:pointer}
+.chipb:hover{border-color:var(--hot)}
+:root{--hot:#e6007a}
+#labsvg path.hot{stroke:var(--hot)!important;stroke-width:6!important}
+#labsvg [data-i].hot .box,#labsvg [data-i].hot>circle,#labsvg g.hot>circle{stroke:var(--hot)!important;stroke-width:4.5!important}
+#labsvg g.hot text{fill:var(--hot)}
+#labsvg .rs.rd{stroke:var(--em);stroke-width:4}
+#labsvg .rs.cut{stroke:var(--major);stroke-dasharray:3 6;stroke-width:3}
+#labsvg #cellr{transition:fill .6s}
+#labsvg .htr{transition:opacity .6s}
+#labsvg .tube{fill:none;stroke:var(--ink);stroke-width:9}
+#labsvg .tubei{fill:none;stroke:var(--panel);stroke-width:5}
+#labsvg .drips circle{fill:#3d8bff;animation:drip 1.8s linear infinite}
+#labsvg .drips circle:nth-child(2){animation-delay:-.6s}#labsvg .drips circle:nth-child(3){animation-delay:-1.2s}
+@keyframes drip{from{transform:translateY(0)}to{transform:translateY(68px)}}
+#labsvg #liq{fill:#3d8bff;opacity:.85;transition:y .8s,height .8s}
+#labsvg .pw{fill:none;stroke:var(--major);stroke-width:2.2}
+#labsvg [data-i="cell"].sel #cellr{stroke:var(--em);stroke-width:4}#labsvg [data-i="cell"].hot #cellr{stroke:var(--hot);stroke-width:4.5}
+#labsvg [data-i="cell"]{cursor:pointer}
+@media(prefers-reduced-motion:reduce){#labsvg .drips circle{animation:none}#labsvg .drips circle:nth-child(2){transform:translateY(22px)}#labsvg .drips circle:nth-child(3){transform:translateY(44px)}}
+.phwin .hot{outline:3px solid var(--hot)!important;outline-offset:1px}
+.phbody{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px 12px;padding:6px 12px 12px}
+.span2{grid-column:1/-1}
+.phtitle{font-size:17px;display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;padding:2px 0}
+.phtitle small{font-weight:400;font-size:13px;color:#555}
+.phcol{display:none}
+.pg{margin-top:6px;padding:12px 10px 6px}
+.pr{margin:4px 0;grid-template-columns:minmax(0,1fr) minmax(8.8em,9.5em)}
+.rb4{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 14px}
+.rb4 .pr{grid-template-columns:minmax(0,1fr) minmax(6.8em,7.6em)}
+.iocg{gap:3px 8px}.iocg .cb{min-height:28px}
+.intro .lead{font-size:17px}
+header h1{margin-bottom:10px}
+header nav.scroll{margin-top:14px;padding-block:8px 12px}
+.tu{min-height:28px}.te{min-height:28px}.cb{min-height:30px}
+@media(max-width:560px){.phbody,.rb4{grid-template-columns:minmax(0,1fr)}}
+.edbtn{margin:0 0 5px auto;min-height:30px;padding:0 10px;border:1px solid #8f8f8f;border-radius:4px;background:linear-gradient(#fafafa,#dcdcdc);font:13px Arial,sans-serif;color:#000;cursor:pointer}
+.edbtn[aria-pressed=true]{background:#00a86b;border-color:#00804f}
+.labcap.nocode{grid-template-columns:minmax(0,1fr)}.labcap.nocode pre{display:none}
+#lr code{color:var(--ink)}
+#ly{white-space:pre;overflow-x:auto;overflow-wrap:normal}
+@media(prefers-reduced-motion:reduce){#labsvg #cellr,#labsvg .htr{transition:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header class="band" id="top">
+ <div class="wrap">
+  <div class="top"><span>softioc_toolkit</span><a href="https://github.com/jdmax/softioc_toolkit">github.com/jdmax/softioc_toolkit</a></div>
+  <h1>EPICS Toolkit in Python</h1>
+  <div class="intro">
+   <p class="lead">Simplify the creation, operation and management of laboratory control and monitoring systems. softioc_toolkit brings temperature controllers, vacuum gauges, power supplies, flow controllers and motors onto EPICS, the control system of large physics facilities, entirely in Python: no C, and no EPICS base to build.</p>
+   <p class="lead">Describe your lab’s instruments in one <code>settings.yaml</code>. The toolkit runs each one as its own soft IOC on a server, starts and watches them, and gives operators screens, a terminal console and an archive of every reading.</p>
+  </div>
+  <nav class="scroll" aria-label="Sections">
+   <a href="#run">Running IOCs</a><a href="#screens">Phoebus screens</a><a href="#how">How it works</a><a href="#settings">Settings to PVs</a><a href="#repos">Toolkit and deployments</a><a href="#driver">Writing a driver</a><a href="#start">New deployment</a>
+  </nav>
+  <div class="labcard" id="lab">
+   <div class="try"><b>Try it:</b><span id="try" class="row" style="gap:8px"></span><span class="small mute">or change anything on the Phoebus screen.</span></div>
+   <div class="livegrid">
+    <div class="scroll"><svg id="labsvg" viewBox="0 0 700 632" role="img" aria-label="Piping and instrumentation drawing of a sample cryogenic target lab: pressure gauges and temperature sensors wired to three instrument controllers, a serial-to-Ethernet adapter, a network switch and the IOC server, with Ethernet running on to the operator PC.">
+ <rect class="zn" x="4" y="4" width="692" height="624" rx="12"/><text class="zt" x="688" y="30" text-anchor="end">Lab</text>
+ <rect class="eq" x="22" y="125" width="36" height="135" rx="16"/><rect class="eq" x="34" y="114" width="12" height="12" rx="2"/>
+ <text class="lb" transform="translate(45,192) rotate(-90)" text-anchor="middle">He gas</text>
+ <path class="pl" d="M40,114 V20 H270 V45"/><path class="vlv" d="M100,10 L120,30 L120,10 L100,30 Z"/><text class="sm" x="150" y="15">He gas to the liquifier</text>
+ <rect class="eq" x="200" y="90" width="140" height="200" rx="20"/><text class="lb mu" x="270" y="280" text-anchor="middle">Cryostat</text>
+ <g class="ctl" data-i="liq" tabindex="0"><rect class="box" x="245" y="45" width="50" height="45" rx="5"/><text class="lb b" x="303" y="62">Liquifier</text><text class="sm" x="303" y="80">cryocooler</text></g>
+ <path class="tube" d="M270,90 V170"/><path class="tubei" d="M270,91 V169"/><g class="drips"><circle cx="270" cy="96" r="3.5"/><circle cx="270" cy="96" r="3.5"/><circle cx="270" cy="96" r="3.5"/></g>
+ <g data-i="cell"><rect class="eqw" id="cellr" x="232" y="170" width="76" height="65" rx="7"/><rect id="liq" x="234" y="201" width="72" height="32" rx="4"/><text class="lb" id="celltx" x="270" y="192" text-anchor="middle">Reservoir</text></g>
+ <polyline class="htr" id="htr" points="244,251 250,244 256,258 262,244 268,258 274,244 280,258 286,244 292,258 296,251"/>
+ <path class="pl" d="M308,190 H560"/><path class="arr" d="M560,183 L574,190 L560,197 Z"/><text class="lb mu" x="556" y="178" text-anchor="end">to recovery</text>
+ <path class="pl" d="M270,290 V330 H542"/><circle class="eq" cx="562" cy="330" r="20"/><path class="eqln" d="M550,341 L562,319 L574,341 Z"/>
+ <text class="lb" x="562" y="300" text-anchor="middle">Turbo pump</text>
+ <path class="tap" d="M430,190 V223 M350,330 V358 M470,330 V358"/>
+ <path class="sl" d="M207,62 H245 M185,84 V430 M150,263 V215 H232 M150,307 V430 M430,267 V430 M350,402 V430 M470,402 V430"/>
+ <g class="bub" data-i="cold" tabindex="0"><circle cx="185" cy="62" r="22"/><line x1="163" x2="207" y1="62" y2="62"/><text class="tg" x="185" y="57">TI</text><text class="tn" x="185" y="77">202</text></g>
+ <text class="val" id="v-cold" x="155" y="60" text-anchor="end"></text><text class="pvn" x="155" y="77" text-anchor="end">Coldhead_TI</text>
+ <g class="bub" data-i="cell" tabindex="0"><circle cx="150" cy="285" r="22"/><line x1="128" x2="172" y1="285" y2="285"/><text class="tg" x="150" y="280">TIC</text><text class="tn" x="150" y="300">201</text></g>
+ <text class="val" id="v-cell" x="120" y="283" text-anchor="end"></text><text class="pvn" x="120" y="300" text-anchor="end">Reservoir_TI</text>
+ <g class="bub" data-i="outlet" tabindex="0"><circle cx="430" cy="245" r="22"/><line x1="408" x2="452" y1="245" y2="245"/><text class="tg" x="430" y="240">PI</text><text class="tn" x="430" y="260">101</text></g>
+ <text class="val" id="v-outlet" x="458" y="243"></text><text class="pvn" x="458" y="260">Outlet_PI</text>
+ <g class="bub" data-i="ovc" tabindex="0"><circle cx="350" cy="380" r="22"/><line x1="328" x2="372" y1="380" y2="380"/><text class="tg" x="350" y="375">PI</text><text class="tn" x="350" y="395">102</text></g>
+ <text class="val" id="v-ovc" x="322" y="378" text-anchor="end"></text><text class="pvn" x="322" y="395" text-anchor="end">OVC_PI</text>
+ <g class="bub" data-i="cc" tabindex="0"><circle cx="470" cy="380" r="22"/><line x1="448" x2="492" y1="380" y2="380"/><text class="tg" x="470" y="375">PI</text><text class="tn" x="470" y="395">103</text></g>
+ <text class="val" id="v-cc" x="498" y="378"></text><text class="pvn" x="498" y="395">OVC_CC_PI</text>
+ <path class="pw" id="pw-heater" d="M200,449 H212 V251 H244"/><text class="sm" transform="translate(208,424) rotate(-90)">heater power</text>
+ <g class="ctl" data-i="ls" tabindex="0"><rect class="box" x="40" y="430" width="160" height="38" rx="7"/><text class="bt" x="120" y="454" text-anchor="middle">Lakeshore 336</text></g>
+ <g class="ctl" data-i="tpg" tabindex="0"><rect class="box" x="300" y="430" width="150" height="38" rx="7"/><text class="bt" x="375" y="454" text-anchor="middle">Pfeiffer TPG 262</text></g>
+ <g class="ctl" data-i="mks" tabindex="0"><rect class="box" x="462" y="430" width="120" height="38" rx="7"/><text class="bt" x="522" y="454" text-anchor="middle">MKS 937B</text></g>
+ <path class="rs" id="rs-lakeshore_336" d="M120,468 V500"/><path class="rs" id="rs-pfeiffer_26x" d="M375,468 V500"/><path class="rs" id="rs-mks937b" d="M522,468 V500"/>
+ <text class="sm" x="127" y="489">RS-232, port 1002</text><text class="sm" x="382" y="489">port 1001</text><text class="sm" x="529" y="489">port 1003</text>
+ <g class="ctl" data-i="adapter" tabindex="0"><rect class="box" x="30" y="500" width="552" height="36" rx="7"/><text class="bt" x="306" y="523" text-anchor="middle">Serial-to-Ethernet adapter, 192.0.2.30</text></g>
+ <g class="ctl" data-i="switch" tabindex="0"><rect class="box" x="600" y="500" width="80" height="36" rx="7"/><text class="bt" x="640" y="523" text-anchor="middle">Switch</text></g>
+ <path class="eth" id="eth-ad" d="M582,518 H600"/><path class="eth" id="eth-sv" d="M640,536 V588 H620"/><path class="eth" id="eth-pc" d="M640,500 V120 H700"/>
+ <text class="sm em" x="692" y="110" text-anchor="end">Ethernet to the operator PC</text>
+ <g class="ctl" data-i="server" tabindex="0"><rect class="box" x="30" y="556" width="590" height="64" rx="8"/>
+  <text class="bt" x="44" y="578">IOC server</text><text class="sm" x="606" y="578" text-anchor="end">one screen session per IOC</text>
+  <g id="row-ioc-manager"><circle id="led-ioc-manager" cx="50" cy="599" r="6"/><text class="mo" x="62" y="604">ioc-manager</text></g>
+  <g id="row-pfeiffer_26x"><circle id="led-pfeiffer_26x" cx="172" cy="599" r="6"/><text class="mo" x="184" y="604">pfeiffer_26x</text></g>
+  <g id="row-lakeshore_336"><circle id="led-lakeshore_336" cx="296" cy="599" r="6"/><text class="mo" x="308" y="604">lakeshore_336</text></g>
+  <g id="row-mks937b"><circle id="led-mks937b" cx="430" cy="599" r="6"/><text class="mo" x="442" y="604">mks937b</text></g>
+  <g id="row-ioc_load"><circle id="led-ioc_load" cx="525" cy="599" r="6"/><text class="mo" x="537" y="604">ioc_load</text></g></g>
+</svg></div>
+    <div class="phwin" id="phwin">
+     <div class="phbar"><span class="tab">MYLAB Target</span><span class="tab dim">ioc_control.bob</span><button class="edbtn" id="edtog" aria-pressed="false">Edit mode</button></div>
+     <div class="phbody">
+      <div class="phtitle blk span2" data-b="disp" data-f="display: P=MYLAB"><span>MYLAB Target</span><small>Operator PC, Phoebus</small></div>
+      <div class="pg blk" data-b="loop" data-f="ls336_compact.bob"><span class="pgt">Reservoir loop</span>
+       <div class="pr"><span>Temp</span><div class="tu" data-pv="Reservoir_TI"></div></div>
+       <div class="pr"><span>Setpoint</span><input class="te" data-pv="Reservoir_SP" aria-label="Reservoir setpoint" inputmode="decimal"></div>
+       <div class="pr"><span>Heater</span><div class="tu" data-pv="Reservoir_Heater"></div></div>
+       <div class="pr"><span>Mode</span><select class="cb" data-pv="Reservoir_Mode" aria-label="Reservoir loop mode"><option value="0">Off</option><option value="1">Closed Loop</option><option value="2">Zone</option><option value="3">Open Loop</option></select></div>
+       <div class="pr"><span></span><button class="ab" id="details">Details…</button></div>
+      </div>
+      <div class="pg blk" data-b="chart" data-f="strip chart"><span class="pgt">Reservoir, last 2 minutes</span>
+       <svg id="chart" height="124" aria-label="Strip chart of Reservoir_TI and Reservoir_SP"></svg>
+       <div class="leg"><span><i style="background:#1f4fff"></i>Reservoir_TI</span><span><i style="background:#e07000"></i>Reservoir_SP</span></div>
+      </div>
+      <div class="pg span2"><span class="pgt">Temperatures and vacuum</span><div class="rb4">
+       <div class="pr blk" data-b="rb-cold" data-f="readback.bob"><span>Coldhead</span><div class="tu" data-pv="Coldhead_TI"></div></div>
+       <div class="pr blk" data-b="rb-outlet" data-f="readback.bob"><span>Outlet</span><div class="tu" data-pv="Outlet_PI"></div></div>
+       <div class="pr blk" data-b="rb-ovc" data-f="readback.bob"><span>OVC</span><div class="tu" data-pv="OVC_PI"></div></div>
+       <div class="pr blk" data-b="rb-cc" data-f="readback.bob"><span>Cold cathode</span><div class="tu" data-pv="OVC_CC_PI"></div></div>
+      </div></div>
+      <div class="pg span2 blk" data-b="ioc" data-f="ioc_control.bob (generated)"><span class="pgt">MYLAB IOC Control</span><div class="iocg" id="iocg"></div></div>
+     </div>
+     <div class="phpop" id="phpop" hidden>
+      <div class="phbar pophead"><span class="tab">Reservoir LS336 Loop</span><button class="x" id="popx" aria-label="Close">×</button></div>
+      <div class="popbody blk" data-b="sub" data-f="subpanels/ls336.bob">
+       <div class="pr"><span>Temperature</span><div class="tu" data-pv="Reservoir_TI"></div></div>
+       <div class="pr"><span>Setpoint</span><input class="te" data-pv="Reservoir_SP" aria-label="Setpoint" inputmode="decimal"></div>
+       <div class="pr"><span>Heater output</span><div class="tu" data-pv="Reservoir_Heater"></div></div>
+       <div class="pr"><span>Output mode</span><select class="cb" data-pv="Reservoir_Mode" aria-label="Output mode"><option value="0">Off</option><option value="1">Closed Loop</option><option value="2">Zone</option><option value="3">Open Loop</option></select></div>
+       <div class="pr"><span>Heater range</span><select class="cb" data-loc="Reservoir_Range" aria-label="Heater range"><option value="0">Off</option><option value="1">Low</option><option value="2">Med</option><option value="3">High</option></select></div>
+       <div class="pr"><span>Manual output</span><input class="te" data-loc="Reservoir_Manual" aria-label="Manual output" inputmode="decimal"></div>
+       <div class="pr"><span>P</span><input class="te" data-loc="Reservoir_kP" aria-label="P gain" inputmode="decimal"></div>
+       <div class="pr"><span>I</span><input class="te" data-loc="Reservoir_kI" aria-label="I gain" inputmode="decimal"></div>
+       <div class="pr"><span>D</span><input class="te" data-loc="Reservoir_kD" aria-label="D gain" inputmode="decimal"></div>
+      </div>
+     </div>
+    </div>
+   </div>
+   <div class="labcap" id="labcap">
+    <div><h3 id="lt"></h3><p id="lp"></p><p class="small" id="lr" style="margin:0"></p></div>
+    <pre class="cmdbox" id="ly"></pre>
+   </div>
+  </div>
+ </div>
+</header>
+
+<section class="band" id="run">
+ <div class="wrap">
+  <h2>The manager runs each IOC in its own screen session</h2>
+  <p>Behind the screen, <code>ioc_manager.py</code> is itself an IOC. For every entry in <code>settings.yaml</code> it serves a <code>_control</code> PV (0 Stop, 1 Run, 2 Reset) and a <code>_hb</code> heartbeat: seconds since that IOC last stamped its <code>_time</code> PV after a good read. This is the same simulated deployment as the lab and the Phoebus screen at the top. Drive it from the terminal or the buttons, then unplug an instrument and watch its heartbeat climb, here and in the IOC panel.</p>
+  <div class="sim">
+   <div class="term">
+    <h3><span>Commander-style view</span><span class="t" style="font-weight:400">./commander.sh</span></h3>
+    <div class="scroll"><table class="cmdr"><thead><tr><th>IOC</th><th>State</th><th>Heartbeat</th><th>Control</th></tr></thead><tbody id="iocs"></tbody></table></div>
+    <div class="pvs" id="pvs"></div>
+   </div>
+   <div class="term">
+    <h3><span>Terminal on the IOC host</span><span class="t" style="font-weight:400">~/mylab_epics</span></h3>
+    <div class="quick" id="quick"></div>
+    <pre id="out" aria-live="polite"></pre>
+    <form class="prompt" id="pf"><span>$</span><input id="cmd" autocomplete="off" spellcheck="false" aria-label="Command" placeholder="type help"></form>
+   </div>
+  </div>
+  <p class="small" style="margin-top:12px">Simulation with sample values; every IOC here reads every 2 s. In a real deployment the start and stop commands only work on the machine running the screen sessions, while <code>caget</code>, <code>caput</code> and Commander's PV views work from anywhere on the EPICS network.</p>
+ </div>
+</section>
+
+<section class="band" id="screens">
+ <div class="wrap">
+  <h2>An operator screen is a few templates and one macro</h2>
+  <p>The Phoebus screen above is built the way every screen in a deployment is. Every driver ships with a Phoebus template, and none of them contain a PV name. They take the prefix <code>P</code> and the channel <code>CH</code> as macros, which build the same names the driver makes from <code>settings.yaml</code>. Switch on <b>Edit mode</b> in the screen above to see its five embedded templates, its strip chart and its generated IOC panel, then click one to see its XML.</p>
+  <ol class="go">
+   <li><h3>Set P once, on the display</h3><p class="small">Every embedded block inherits it. Point it at another prefix and the same screen serves another deployment.</p><div class="cp"><pre><code>&lt;display version="2.0.0"&gt;
+  &lt;name&gt;MYLAB Target&lt;/name&gt;
+  &lt;macros&gt;
+    &lt;P&gt;MYLAB&lt;/P&gt;
+  &lt;/macros&gt;</code></pre></div></li>
+   <li><h3>Embed a template per instrument</h3><p class="small">Add an Embedded Display, pick the template and give <code>CH</code> and <code>LABEL</code>. Or copy and paste the template’s group.</p><div class="cp"><pre><code>&lt;widget type="embedded" version="2.0.0"&gt;
+  &lt;file&gt;../core/devices/instruments/gui/templates/readback.bob&lt;/file&gt;
+  &lt;macros&gt;
+    &lt;CH&gt;Outlet_PI&lt;/CH&gt;
+    &lt;LABEL&gt;Outlet pressure&lt;/LABEL&gt;
+  &lt;/macros&gt;
+&lt;/widget&gt;</code></pre></div></li>
+   <li><h3>Generate the IOC panel</h3><p class="small">One Stop/Run/Reset and heartbeat row for every IOC in <code>settings.yaml</code>. Rerun it when you add IOCs.</p><div class="cp"><pre><code>python core/devices/instruments/gui/ioc/make_ioc_panel.py \
+    settings.yaml gui/ioc_control.bob</code></pre></div></li>
+  </ol>
+  <p class="small mute" style="margin-top:16px">Rename a channel in <code>settings.yaml</code> and only its <code>CH</code> macro changes. Subpanels for loops, magnets, flow controllers, PIDs and motors open from the templates’ Details… buttons. The real templates are in <code>core/devices/instruments/gui/</code>.</p>
+ </div>
+</section>
+
+<section class="band" id="how">
+ <div class="wrap">
+  <h2>How a reading reaches the operator</h2>
+  <p>Follow one pressure reading through the software, from <code>settings.yaml</code> to an operator’s screen. Use Next, the step numbers or the arrow keys.</p>
+  <div class="stage">
+   <div id="diag" class="focus">
+    <svg id="links" aria-hidden="true"></svg>
+    <div class="col mid"><h4>Lab hardware</h4>
+     <div class="nd" data-n="hwt"><b>Pfeiffer TPG 262</b><span>vacuum gauges<br>192.0.2.30, port 1001</span></div>
+     <div class="nd" data-n="hwl"><b>Lakeshore 336</b><span>temperature controller<br>192.0.2.30, port 1002</span></div>
+    </div>
+    <div class="col"><h4>IOC host, in the deployment folder</h4>
+     <div class="nd" data-n="set"><b>settings.yaml</b><span>prefix: MYLAB<br>one top-level key per IOC</span></div>
+     <div class="nd" data-n="man"><b>ioc_manager.py</b><span>MYLAB:MAN:&lt;ioc&gt;_control<br>MYLAB:MAN:&lt;ioc&gt;_hb, MYLAB:MAN:all</span></div>
+     <div class="grp" data-n="scr"><small>GNU Screen sessions</small>
+      <div class="nd" data-n="st"><b>pfeiffer_26x</b><span>master_ioc.py -i pfeiffer_26x<br>driver: tpg_26x</span></div>
+      <div class="nd" data-n="sl"><b>lakeshore_336</b><span>master_ioc.py -i lakeshore_336<br>driver: ls336</span></div>
+     </div>
+    </div>
+    <div class="col mid"><h4>Channel Access network</h4>
+     <div class="nd" data-n="ca"><b>Process variables</b><span>MYLAB:Outlet_PI<br>MYLAB:OVC_PI<br>MYLAB:Reservoir_TI<br>MYLAB:Reservoir_SP<br>MYLAB:MAN:pfeiffer_26x_time<br>…</span></div>
+    </div>
+    <div class="col mid"><h4>Clients</h4>
+     <div class="nd" data-n="pho"><b>Phoebus screens</b><span>.bob panels with macros</span></div>
+     <div class="nd" data-n="cmd"><b>Commander</b><span>tools/ioc_cli.py</span></div>
+     <div class="nd" data-n="arc"><b>Archiver IOC</b><span>daily CSV files</span></div>
+    </div>
+   </div>
+   <div class="cap">
+    <div><h3 id="capT"></h3><p id="capP"></p><div class="dots" id="dots"></div></div>
+    <div class="row"><button class="btn" id="prev">Back</button><button class="btn solid" id="next">Next</button></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="settings">
+ <div class="wrap">
+  <h2>settings.yaml decides every PV name</h2>
+  <p>Each top-level key except <code>general</code> is one IOC. Its <code>module</code> picks the driver, its <code>channels</code> name the PVs, and its <code>records</code> set EPICS fields on them. Every PV starts with <code>general.prefix</code>. Edit the file and the PV list follows. Try renaming a channel, swapping one for <code>None</code>, or adding <code>HHSV: MINOR</code> under a limit.</p>
+  <div class="split">
+   <div>
+    <div class="row" style="margin-bottom:10px"><label for="preset" style="margin:0">Start from</label><select id="preset"></select></div>
+    <textarea id="yaml" spellcheck="false" aria-label="settings.yaml"></textarea>
+    <p class="small mute" style="margin-top:8px">This page models the drivers in the list above. Every driver has a ready-to-paste entry in <code>core/devices/instruments/examples/</code>.</p>
+   </div>
+   <div class="card">
+    <div id="msgs"></div>
+    <div id="pvout"></div>
+    <div class="tester" id="tester">
+     <h3>A PV alarms only on the limits you give it</h3>
+     <p class="small mute">An unset limit never alarms. A limit you set is MAJOR (<code>HIHI</code>, <code>LOLO</code>) or MINOR (<code>HIGH</code>, <code>LOW</code>) unless you set its severity field too.</p>
+     <div class="row"><label for="tpv" style="margin:0">PV</label><select id="tpv"></select><label for="tnum" style="margin:0">value</label><input type="number" id="tnum" step="any" style="width:9em"><span class="big" id="tsev"></span></div>
+     <input type="range" id="trange" aria-label="Value">
+     <div class="zone" id="zone"><i id="zmark"></i></div>
+     <div class="zl" id="zl"></div>
+    </div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="repos">
+ <div class="wrap">
+  <h2>Shared code lives in the toolkit, each lab's setup in its deployment</h2>
+  <p>A deployment repository holds only one lab's configuration and mounts this toolkit as a git submodule at <code>core/</code>. A driver fix is made once, in the toolkit, and each deployment takes it when it is ready by moving its <code>core/</code> pin. Until then it stays on a known commit.</p>
+  <div class="split">
+   <div class="card">
+    <ul class="tree">
+     <li class="dp"><b>mylab_epics/</b><span class="tag">deployment repo</span></li>
+     <li class="tk"><b>├── core/</b><span class="tag">toolkit submodule</span></li>
+     <li class="tk"><span>│   ├── master_ioc.py<span class="d">runs one IOC: -i &lt;name&gt;</span></span><span class="tag">toolkit</span></li>
+     <li class="tk"><span>│   ├── ioc_manager.py<span class="d">starts, stops and watches IOCs</span></span><span class="tag">toolkit</span></li>
+     <li class="tk"><span>│   ├── devices/<span class="d">about 30 drivers, archiver, status IOC</span></span><span class="tag">toolkit</span></li>
+     <li class="tk"><span>│   └── tools/<span class="d">Commander, archive viewer, benchmarks</span></span><span class="tag">toolkit</span></li>
+     <li class="dp"><span>├── settings.yaml<span class="d">this lab's IOCs, addresses and limits</span></span><span class="tag">deployment</span></li>
+     <li class="dp"><span>├── local_devices/<span class="d">drivers only this lab needs</span></span><span class="tag">deployment</span></li>
+     <li class="dp"><span>├── gui/<span class="d">this lab's Phoebus screens</span></span><span class="tag">deployment</span></li>
+     <li class="dp"><span>└── commander.sh, start_ioc_manager.sh<span class="d">wrappers that run core/ from here</span></span><span class="tag">deployment</span></li>
+    </ul>
+    <p class="small mute" style="margin:12px 0 0">Scripts always work on the deployment in the current folder: they read <code>settings.yaml</code> there, write <code>logs/</code> and <code>archive/</code> there, and import <code>local_devices.*</code> from it.</p>
+   </div>
+   <div class="card">
+    <h3>Three deployments, one toolkit</h3>
+    <p class="small mute">Each dot is a toolkit commit on <code>main</code>; each pin is where a deployment's <code>core/</code> points. Push a fix, then update the deployments one at a time.</p>
+    <div class="pins" id="pins"></div>
+    <div class="row" style="margin-bottom:12px"><button class="btn solid" id="push">Push a toolkit fix</button><span class="small mute" id="cmsg"></span></div>
+    <div class="cmdbox" id="cmdbox"></div>
+    <p class="small mute" style="margin:8px 0 0">Deployment names and the commits after d9c6fb4 are samples. To pin to a tag instead: <code>git -C core checkout &lt;tag&gt;</code>, then commit <code>core</code>.</p>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="driver">
+ <div class="wrap">
+  <h2>A telnet driver is two methods and a read</h2>
+  <p>Drivers subclass <code>TelnetDevice</code>, <code>ModbusDevice</code> or <code>BaseDevice</code>. The base classes supply the read loop, alarms and reconnects; a driver says which PVs it makes, how to connect, and how to read the instrument. Pick a step to see where it happens.</p>
+  <div class="split">
+   <ol class="steps" id="dsteps"></ol>
+   <div class="codewrap"><div class="fn">devices/instruments/tpg_26x.py, condensed</div><div class="scroll" id="code"></div></div>
+  </div>
+  <p style="margin-top:20px">Put a new driver in the toolkit's <code>devices/instruments/</code> so every lab can use it, add a matching <code>devices/instruments/examples/&lt;driver&gt;.yaml</code>, and run <code>pytest devices/tests</code>: the tests check that each example builds its PVs and that every <code>records</code> key names one. Only drivers that make no sense elsewhere go in a deployment's <code>local_devices/</code>.</p>
+ </div>
+</section>
+
+<section class="band" id="start">
+ <div class="wrap">
+  <h2>Start a deployment in five steps</h2>
+  <p>You need git, Python 3 and GNU Screen (<code>sudo apt install screen</code>) on the machine that will run the IOCs. Create an empty repository on GitHub first, with no README or license.</p>
+  <ol class="go" id="go"></ol>
+ </div>
+</section>
+
+<footer class="band">
+ <div class="wrap">
+  <p><b>softioc_toolkit</b> by J. Maxwell, MIT License, built on pythonSoftIOC. Source: <a href="https://github.com/jdmax/softioc_toolkit">github.com/jdmax/softioc_toolkit</a>.</p>
+  <p>J. Maxwell, “EPICS for small-scale laboratories with Python soft IOCs,” <i>J. Instrum.</i> <b>21</b> P03030 (2026), <a href="https://doi.org/10.1088/1748-0221/21/03/P03030">doi.org/10.1088/1748-0221/21/03/P03030</a>.</p>
+ </div>
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/js-yaml/4.1.0/js-yaml.min.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const SEVC={NO_ALARM:'var(--ok)',MINOR:'var(--minor)',MAJOR:'var(--major)',INVALID:'var(--inv)'};
+
+/* ---------- diagram ---------- */
+const diag=$('#diag'),svg=$('#links');
+const LINKS=[['hwt','st'],['hwl','sl'],['set','man'],['man','scr'],['st','ca'],['sl','ca'],['man','ca'],['ca','pho'],['ca','cmd'],['ca','arc']];
+const STEPS=[
+ {on:['set'],t:'Each top-level key in settings.yaml is one IOC',p:'<code>general.prefix: MYLAB</code> starts every PV name. <code>pfeiffer_26x</code> and <code>lakeshore_336</code> each name a driver module, an address, the channels to read and their record fields.'},
+ {on:['set','man'],t:'The manager makes control PVs',p:'<code>./start_ioc_manager.sh</code> runs <code>ioc_manager.py</code> in a screen session. It serves <code>MYLAB:MAN:&lt;ioc&gt;_control</code> and <code>_hb</code> for every IOC in the file, and <code>MYLAB:MAN:all</code>.'},
+ {on:['man','scr','st','sl'],t:'caput MYLAB:MAN:all 1 starts every autostart IOC',p:'Each IOC gets its own detached GNU Screen session named after its key, running <code>core/master_ioc.py -i &lt;name&gt;</code>, with the session log in <code>logs/&lt;name&gt;</code>.'},
+ {on:['set','st'],t:'master_ioc.py loads the driver',p:'It imports <code>devices.instruments.tpg_26x</code>, builds <code>Device(prefix, settings)</code>, which makes one PV per channel, and sets each PV’s <code>records</code> fields: DESC, PREC, EGU, alarm limits.'},
+ {on:['hwt','st'],t:'Every delay seconds, do_reads polls the instrument',p:'The driver talks to the gauge controller over telnet through a serial-to-Ethernet adapter. Modbus drivers do the same over Modbus TCP.'},
+ {on:['st','ca'],t:'Readings land in PVs on Channel Access',p:'<code>MYLAB:Outlet_PI</code> and <code>MYLAB:OVC_PI</code> take the new values. After a good read the IOC also stamps <code>MYLAB:MAN:pfeiffer_26x_time</code>.'},
+ {on:['ca','pho','cmd','arc'],t:'Any client on the network reads them',p:'Phoebus panels, the Commander terminal UI, the archiver IOC and plain <code>caget</code> all see the same PVs, from any machine on the EPICS network.'},
+ {on:['man','ca'],t:'The manager watches heartbeats',p:'Every <code>general.delay</code> seconds it reads each running IOC’s <code>_time</code> PV and writes the age into <code>_hb</code>. An unplugged instrument or a hung IOC shows up as a climbing heartbeat.'}
+];
+let step=0;
+const dotsEl=$('#dots');
+dotsEl.innerHTML=STEPS.map((s,i)=>`<button aria-label="Step ${i+1}">${i+1}</button>`).join('');
+function drawLinks(){
+ if(diag.clientWidth<760){svg.innerHTML='';return}
+ const b=diag.getBoundingClientRect(),on=new Set(STEPS[step].on);
+ svg.innerHTML=LINKS.map(([a,z])=>{
+  const A=diag.querySelector(`[data-n="${a}"]`).getBoundingClientRect(),Z=diag.querySelector(`[data-n="${z}"]`).getBoundingClientRect();
+  let d;
+  if(Z.left>A.right-4){const x1=A.right-b.left,y1=A.top+A.height/2-b.top,x2=Z.left-b.left,y2=Z.top+Z.height/2-b.top,m=(x1+x2)/2;d=`M${x1},${y1} C${m},${y1} ${m},${y2} ${x2},${y2}`}
+  else{const x=A.left+A.width/2-b.left,y1=A.bottom-b.top,y2=Z.top-b.top;d=`M${x},${y1} L${x},${y2}`}
+  return `<path d="${d}" class="${on.has(a)&&on.has(z)?'on':''}"/>`}).join('');
+}
+function showStep(i){
+ step=(i+STEPS.length)%STEPS.length;const s=STEPS[step];
+ diag.querySelectorAll('[data-n]').forEach(n=>n.classList.toggle('on',s.on.includes(n.dataset.n)));
+ $('#capT').textContent=s.t;$('#capP').innerHTML=s.p;
+ dotsEl.querySelectorAll('button').forEach((d,j)=>d.classList.toggle('on',j===step));
+ $('#prev').disabled=step===0;$('#next').textContent=step===STEPS.length-1?'Start over':'Next';
+ drawLinks();
+}
+$('#prev').onclick=()=>showStep(step-1);$('#next').onclick=()=>showStep(step+1);
+dotsEl.onclick=e=>{const i=[...dotsEl.children].indexOf(e.target);if(i>=0)showStep(i)};
+diag.onclick=e=>{const n=e.target.closest('.nd');if(!n)return;const i=STEPS.findIndex(s=>s.on.includes(n.dataset.n)&&s.on[0]===n.dataset.n);const j=i>=0?i:STEPS.findIndex(s=>s.on.includes(n.dataset.n));if(j>=0)showStep(j)};
+document.addEventListener('keydown',e=>{if(e.target.closest('input,textarea,select'))return;const r=$('.stage').getBoundingClientRect();if(r.bottom<0||r.top>innerHeight)return;if(e.key==='ArrowRight')showStep(step+1);if(e.key==='ArrowLeft')showStep(step-1)});
+const roDiag=new ResizeObserver(drawLinks);roDiag.observe(diag);
+showStep(0);
+
+/* ---------- settings playground ---------- */
+const per=ch=>[[ch,'aIn']];
+const MODELS={
+ 'devices.instruments.tpg_26x':{name:'Pfeiffer TPG 261/262',hw:1,pv:per},
+ 'devices.instruments.ls218':{name:'Lakeshore 218',hw:1,pv:per},
+ 'devices.instruments.lm500':{name:'AMI LM-500',hw:1,pv:per},
+ 'devices.instruments.dat8018':{name:'Datexel DAT8018',hw:1,pv:per},
+ 'devices.instruments.si9700':{name:'SI-9700',hw:1,pv:ch=>[[ch+'_TI','aIn'],[ch+'_Heater','aIn'],[ch+'_SP','aOut'],[ch+'_Mode','mbbOut']]},
+ 'devices.instruments.ls336':{name:'Lakeshore 336',hw:1,pv:ch=>ch.endsWith('_TI')?[[ch,'aIn']]:['_TI:aIn','_Heater:aIn','_Manual:aOut','_kP:aOut','_kI:aOut','_kD:aOut','_SP:aOut','_Mode:mbbOut','_Range:mbbOut'].map(x=>{const[s,t]=x.split(':');return[ch+s,t]})},
+ 'devices.instruments.ioc_load':{name:'IOC load monitor',hw:0,fixed:[['TOTAL_IOC_CPU','aIn'],['TOTAL_IOC_MEM','aIn'],['IOC_COUNT','longIn']]}
+};
+const GEN=`general:
+  prefix: MYLAB
+  log_dir: 'logs'
+  epics_addr_list: 'None'
+  delay: 0.5
+`;
+const E={
+tpg:`pfeiffer_26x:
+  module: 'devices.instruments.tpg_26x'
+  autostart: True
+  ip: '192.0.2.30'
+  port: '1001'
+  timeout: 2
+  delay: 5
+  channels:
+    - Outlet_PI
+    - OVC_PI
+  records:
+    Outlet_PI:
+      DESC: 'Outlet Pressure'
+      PREC: 2
+      EGU: 'mbar'
+      HIHI: 1300
+      HIGH: 1200
+      LOW: -100
+      LOLO: -150
+    OVC_PI:
+      DESC: 'OVC Pressure'
+      PREC: 2
+      EGU: 'mbar'
+`,
+ls336:`lakeshore_336:
+  module: 'devices.instruments.ls336'
+  autostart: True
+  ip: '192.0.2.30'
+  port: '1002'
+  timeout: 2
+  delay: 5
+  channels:
+    - Reservoir
+    - None
+    - Coldhead_TI
+    - None
+  records:
+    Reservoir_TI:
+      DESC: 'Reservoir Temperature'
+      PREC: 3
+      EGU: 'K'
+      HIHI: 310
+      HIGH: 300
+      LOW: 2
+      LOLO: 1
+    Reservoir_SP:
+      DESC: 'Reservoir Temperature Setpoint'
+      EGU: 'K'
+      DRVH: 300
+      DRVL: 0
+    Coldhead_TI:
+      DESC: 'Coldhead Temperature'
+      EGU: 'K'
+`,
+dat:`dat8018:
+  module: 'devices.instruments.dat8018'
+  autostart: True
+  ip: '192.0.2.20'
+  port: '502'
+  timeout: 2
+  delay: 5
+  channels:
+    - Inlet_TI
+    - Outlet_TI
+    - None
+    - Pump_TI
+  records:
+    Pump_TI:
+      DESC: 'Pump Body'
+      EGU: 'C'
+      HIHI: 80
+      HIGH: 65
+      HSV: NO_ALARM
+`,
+load:`ioc_load:
+  module: 'devices.instruments.ioc_load'
+  autostart: True
+  timeout: 2
+  delay: 5
+  channels: []
+  records:
+    TOTAL_IOC_CPU: {HIGH: 50, HIHI: 80}
+    IOC_COUNT: {LOLO: 0}
+`};
+const PRESETS=[['Small deployment',GEN+E.tpg+E.ls336],['Pfeiffer TPG 262',GEN+E.tpg],['Lakeshore 336',GEN+E.ls336],['Datexel DAT8018',GEN+E.dat],['IOC load monitor',GEN+E.load]];
+const ta=$('#yaml'),preset=$('#preset');
+preset.innerHTML=PRESETS.map((p,i)=>`<option value="${i}">${p[0]}</option>`).join('');
+const LIM=[['HIHI','HHSV','MAJOR'],['LOLO','LLSV','MAJOR'],['HIGH','HSV','MINOR'],['LOW','LSV','MINOR']];
+function limits(f){const r={};for(const[k,s,d]of LIM)if(f&&f[k]!=null&&!isNaN(+f[k]))r[k]={v:+f[k],s:String(f[s]??d)};return r}
+function sevAt(L,v){for(const k of['HIHI','LOLO','HIGH','LOW']){const l=L[k];if(!l)continue;if((k[0]==='H'?v>=l.v:v<=l.v)&&l.s!=='NO_ALARM')return l.s}return 'NO_ALARM'}
+let testPVs=[];
+function analyse(){
+ const msgs=[],out=[];testPVs=[];
+ let doc;
+ try{doc=jsyaml.load(ta.value)}catch(e){$('#msgs').innerHTML=`<p class="msg err">YAML error: ${esc(e.message.split('\n')[0])}</p>`;return}
+ if(!doc||typeof doc!=='object'||Array.isArray(doc)){$('#msgs').innerHTML='<p class="msg err">The file needs a mapping of IOC names, plus a general block.</p>';$('#pvout').innerHTML='';renderTester();return}
+ const g=doc.general;
+ if(!g||g.prefix==null){msgs.push(['err','Every settings file needs <code>general.prefix</code>; master_ioc.py stops without it.'])}
+ const P=g&&g.prefix!=null?String(g.prefix):'PREFIX';
+ const iocs=Object.keys(doc).filter(k=>k!=='general');
+ if(!iocs.length)msgs.push(['warn','No IOCs yet. Add a top-level key with a module.']);
+ for(const k of iocs){
+  const s=doc[k];
+  if(!s||typeof s!=='object'){msgs.push(['err',`<code>${esc(k)}</code> needs settings under it.`]);continue}
+  const mod=s.module!=null?String(s.module):'',m=MODELS[mod];
+  if(!mod)msgs.push(['err',`<code>${esc(k)}</code> has no <code>module</code>, so master_ioc.py cannot import a driver.`]);
+  if(s.delay==null)msgs.push(['err',`<code>${esc(k)}</code> has no <code>delay</code>; master_ioc.py reads it for the loop period.`]);
+  if(!Array.isArray(s.channels))msgs.push(['err',`<code>${esc(k)}</code> has no <code>channels</code> list; BaseDevice reads it (use <code>[]</code> for none).`]);
+  const chs=Array.isArray(s.channels)?s.channels.map(String):[];
+  if(m&&m.hw)for(const key of['ip','port','timeout'])if(s[key]==null)msgs.push(['warn',`<code>${esc(k)}</code> talks to hardware and needs <code>${key}</code>.`]);
+  let pvs=[];
+  if(m){
+   pvs=m.fixed?m.fixed:chs.filter(c=>!c.includes('None')).flatMap(c=>m.pv(c));
+   if(mod.endsWith('ls336'))chs.forEach((c,i)=>{if(c.includes('None')||c.endsWith('_TI'))return;if(c.includes('_'))msgs.push(['warn',`ls336 loop name <code>${esc(c)}</code> must not contain “_”: the driver splits PV names on it.`]);if(i>1)msgs.push(['warn',`ls336 loop <code>${esc(c)}</code> is on input ${'ABCD'[i]||i+1}; only the first two channels have heater outputs.`])});
+  }
+  const recs=s.records&&typeof s.records==='object'?s.records:{};
+  const names=new Set(pvs.map(p=>p[0]));
+  if(m)for(const r of Object.keys(recs))if(!names.has(r))msgs.push(['warn',`<code>${esc(k)}.records.${esc(r)}</code> names no PV this driver makes. master_ioc.py ignores it; the toolkit tests flag it.`]);
+  const head=`<div class="ioc-h"><b>${esc(k)}</b><span class="small mute">${m?esc(m.name):esc(mod||'no module')} · ${s.autostart===true?'autostart':'manual start'} · reads every ${esc(s.delay??'?')} s</span></div>`;
+  if(!m){out.push(head+`<p class="small mute">${mod.startsWith('devices.logic')?'A logic IOC: it makes its own PVs and reads other IOCs.':mod.startsWith('local_devices')?'A deployment driver from local_devices/.':'A driver this page does not model.'} master_ioc.py still adds <code>${esc(P)}:MAN:${esc(k)}_time</code>.</p>`);continue}
+  const rows=pvs.map(([n,t])=>{
+   const f=recs[n]&&typeof recs[n]==='object'?recs[n]:{},L=limits(f),full=`${P}:${n}`;
+   if(Object.keys(L).length)testPVs.push({full,L,egu:f.EGU||''});
+   const fields=Object.entries(f).filter(([x])=>!/^(HIHI|HIGH|LOW|LOLO|HHSV|HSV|LSV|LLSV)$/.test(x)).map(([x,v])=>`${esc(x)} ${esc(v)}`).join(' · ');
+   const al=Object.keys(L).length?['HIHI','HIGH','LOW','LOLO'].filter(x=>L[x]).map(x=>[x,L[x]]).map(([x,l])=>`<span class="chip ${l.s==='NO_ALARM'?'':esc(l.s)}" title="${x} ${l.v}">${x} ${l.v} ${esc(l.s.toLowerCase().replace('_',' '))}</span>`).join(''):'<span class="mute small">never alarms</span>';
+   return `<tr><td class="pv">${esc(full)}</td><td>${t}</td><td class="small">${fields||'<span class="mute">defaults</span>'}</td><td>${al}</td></tr>`}).join('');
+  out.push(head+(pvs.length?`<div class="scroll"><table class="stack"><thead><tr><th>PV</th><th>Record</th><th>Fields</th><th>Alarms</th></tr></thead><tbody>${rows}<tr><td class="pv mute">${esc(P)}:MAN:${esc(k)}_time</td><td>aIn</td><td class="small mute">stamped by master_ioc.py after each good read</td><td></td></tr></tbody></table></div>`:'<p class="small mute">No PVs: every channel is None.</p>'));
+ }
+ if(iocs.length)out.push(`<div class="ioc-h"><b>ioc_manager.py</b><span class="small mute">one IOC for the whole file</span></div><div class="scroll"><table class="stack"><thead><tr><th>PV</th><th>Record</th><th>Meaning</th></tr></thead><tbody>${iocs.map(k=>`<tr><td class="pv">${esc(P)}:MAN:${esc(k)}_control</td><td>mbbOut</td><td class="small">0 Stop, 1 Run, 2 Reset</td></tr><tr><td class="pv">${esc(P)}:MAN:${esc(k)}_hb</td><td>aOut</td><td class="small">seconds since <code>_time</code> was stamped</td></tr>`).join('')}<tr><td class="pv">${esc(P)}:MAN:all</td><td>mbbOut</td><td class="small">Stop, Run or Reset every autostart IOC</td></tr></tbody></table></div>`);
+ $('#msgs').innerHTML=msgs.map(([c,t])=>`<p class="msg ${c}">${t}</p>`).join('');
+ $('#pvout').innerHTML=out.join('');
+ renderTester();
+}
+const tpv=$('#tpv'),tnum=$('#tnum'),tr=$('#trange');
+function renderTester(){
+ $('#tester').hidden=!testPVs.length;if(!testPVs.length)return;
+ const keep=tpv.value;
+ tpv.innerHTML=testPVs.map((t,i)=>`<option value="${esc(t.full)}">${esc(t.full)}</option>`).join('');
+ if(testPVs.some(t=>t.full===keep))tpv.value=keep;
+ setupRange(true);
+}
+function cur(){return testPVs.find(t=>t.full===tpv.value)||testPVs[0]}
+function setupRange(keepVal){
+ const t=cur(),vs=Object.values(t.L).map(l=>l.v),mn=Math.min(...vs),mx=Math.max(...vs),sp=(mx-mn)||Math.max(1,Math.abs(mx));
+ const lo=mn-sp*.25,hi=mx+sp*.25;t.lo=lo;t.hi=hi;
+ tr.min=lo;tr.max=hi;tr.step=(hi-lo)/400;
+ let v=+tnum.value;if(!keepVal||tnum.value===''||v<lo||v>hi)v=(mn+mx)/2;
+ const bs=[lo,...[...new Set(vs)].sort((a,b)=>a-b),hi],pct=x=>((x-lo)/(hi-lo)*100).toFixed(2)+'%';
+ const stops=[];for(let i=0;i<bs.length-1;i++){const c=SEVC[sevAt(t.L,(bs[i]+bs[i+1])/2)];stops.push(`${c} ${pct(bs[i])}`,`${c} ${pct(bs[i+1])}`)}
+ $('#zone').style.background=`linear-gradient(90deg,${stops.join(',')})`;
+ $('#zl').innerHTML=Object.entries(t.L).map(([k,l])=>`<span style="left:${pct(l.v)}">${k}</span>`).join('');
+ setVal(v);
+}
+function setVal(v){const t=cur();const fmt=+v.toPrecision(6);tnum.value=fmt;tr.value=v;const s=sevAt(t.L,v);const el=$('#tsev');el.textContent=s==='NO_ALARM'?'no alarm':s.toLowerCase();el.style.color=s==='NO_ALARM'?'var(--em)':SEVC[s];$('#zmark').style.left=((v-t.lo)/(t.hi-t.lo)*100)+'%'}
+tpv.onchange=()=>setupRange(false);tr.oninput=()=>setVal(+tr.value);tnum.oninput=()=>{if(tnum.value!==''&&!isNaN(+tnum.value))setVal(+tnum.value)};
+let tmo;ta.oninput=()=>{clearTimeout(tmo);tmo=setTimeout(()=>{store.set('sit-yaml',ta.value);analyse()},250)};
+ta.onkeydown=e=>{if(e.key==='Tab'&&!e.shiftKey&&!e.altKey){e.preventDefault();const s=ta.selectionStart;ta.setRangeText('  ',s,ta.selectionEnd,'end');ta.oninput()}};
+preset.onchange=()=>{ta.value=PRESETS[+preset.value][1];store.set('sit-preset',preset.value);store.set('sit-yaml',ta.value);analyse()};
+{const p=store.get('sit-preset'),y=store.get('sit-yaml');if(p&&PRESETS[+p])preset.value=p;ta.value=y||PRESETS[+preset.value][1]}
+
+/* ---------- simulator ---------- */
+const P='MYLAB',now=()=>Date.now()/1000;
+const SIM=[
+ {n:'pfeiffer_26x',drv:'TPG26x',ip:'192.0.2.30',auto:true,pv:[{n:'Outlet_PI',t:'aIn',v:1013,p:1,egu:'mbar',L:{HIHI:1300,HIGH:1200,LOW:-100,LOLO:-150},f:'walk',a:.8},{n:'OVC_PI',t:'aIn',v:3.2e-6,x:1,egu:'mbar',f:'rel'}]},
+ {n:'lakeshore_336',drv:'LS336',ip:'192.0.2.30',auto:true,pv:[{n:'Reservoir_TI',t:'aIn',v:4.2,p:3,egu:'K',L:{HIHI:310,HIGH:300,LOW:2,LOLO:1},f:'follow'},{n:'Reservoir_Heater',t:'aIn',v:14,p:1,egu:'%',f:'heat'},{n:'Reservoir_SP',t:'aOut',v:4.2,p:3,egu:'K',drvh:300,drvl:0},{n:'Coldhead_TI',t:'aIn',v:3.12,p:3,egu:'K',f:'walk',a:.01},{n:'Reservoir_Mode',t:'mbbOut',v:1,ch:['Off','Closed Loop','Zone','Open Loop']}]},
+ {n:'ioc_load',hw:false,auto:true,pv:[{n:'TOTAL_IOC_CPU',t:'aIn',v:3,p:1,egu:'%',f:'cpu'},{n:'TOTAL_IOC_MEM',t:'aIn',v:190,p:0,egu:'MB',f:'mem'},{n:'IOC_COUNT',t:'longIn',v:3,p:0,f:'count'}]},
+ {n:'mks937b',drv:'MKS937B',ip:'192.0.2.30',auto:false,pv:[{n:'OVC_CC_PI',t:'aIn',v:4.1e-7,x:1,egu:'mbar',f:'rel'},{n:'OVC_Pirani_PI',t:'aIn',v:1.2e-3,x:1,egu:'mbar',f:'rel'}]}
+];
+const DELAY=2,CTRL=['Stop','Run','Reset'];
+let allCtrl=1,sel=0;
+for(const o of SIM){o.st='stopped';o.ctrl=0;o.hb=0;o.time=0;o.cable=true;o.log=[];o.pv.forEach(p=>{p.base=p.v;p.sev='NO_ALARM';p.stat=''})}
+const ts=()=>{const d=new Date();return d.toTimeString().slice(0,8)};
+function ilog(o,s){o.log.push(s);if(o.log.length>40)o.log.shift()}
+function sevOf(p){if(!p.L)return 'NO_ALARM';const L={};for(const[k,s,d]of LIM)if(p.L[k]!=null)L[k]={v:p.L[k],s:d};return sevAt(L,p.v)}
+function fmt(p){if(p.ch)return p.ch[p.v]??String(p.v);return p.x?p.v.toExponential(1):p.t==='longIn'?String(Math.round(p.v)):p.v.toFixed(p.p??2)}
+function startIOC(o){
+ if(o.st!=='stopped')return resetIOC(o);
+ o.st='starting';o.t0=now();o.log=[];
+ ilog(o,`$ ${'/home/lab/mylab_epics/venv/bin/python'} /home/lab/mylab_epics/core/master_ioc.py -i ${o.n}`);
+ render();
+}
+function finishStart(o){
+ const t=now();o.st='running';o.ctrl=1;o.time=t;o.next=t+DELAY;
+ ilog(o,`${ts()} INFO Loaded device settings from ./settings.yaml.`);
+ if(o.hw!==false&&!o.cable)ilog(o,`Failed connection on ${o.ip}, timed out`);
+ ilog(o,'Starting iocInit');ilog(o,'iocRun: All initialization complete');ilog(o,'Python 3.11 interactive console');ilog(o,'>>> softioc.dbl()');
+ o.pv.forEach(p=>ilog(o,`${P}:${p.n}`));ilog(o,`${P}:MAN:${o.n}_time`);
+ render();
+}
+function stopIOC(o){if(o.st!=='stopped')ilog(o,'[screen is terminating]');o.st='stopped';o.ctrl=0;o.pv.forEach(p=>{p.stat=''});render()}
+function resetIOC(o){stopIOC(o);o.ctrl=2;clearTimeout(o.rt);o.rt=setTimeout(()=>{o.st='stopped';startIOC(o)},1000);render()}
+function control(o,i){clearTimeout(o.rt);o.ctrl=i;if(i===0)stopIOC(o);else if(i===1)o.st==='stopped'?startIOC(o):resetIOC(o);else resetIOC(o)}
+function read(o){
+ const t=now();
+ if(o.hw!==false&&!o.cable){
+  o.pv.forEach(p=>{if(p.t.endsWith('In')){p.sev='MINOR';p.stat='READ'}});
+  ilog(o,`${o.drv} read failed on ${o.ip}: timed out`);ilog(o,'Connection failed. Attempting reconnect.');ilog(o,`Telnet connection failed on ${o.ip}: timed out`);
+  return;
+ }
+ const running=SIM.filter(x=>x.st==='running').length,r=()=>Math.random()-.5;
+ const sp=o.pv.find(p=>p.n==='Reservoir_SP'),md=o.pv.find(p=>p.n==='Reservoir_Mode'),ch=o.pv.find(p=>p.n==='Coldhead_TI'),loopOn=md&&md.v!==0;
+ for(const p of o.pv){
+  if(p.f==='walk')p.v+=(p.base-p.v)*.2+r()*2*p.a;
+  else if(p.f==='rel')p.v*=1+(p.base-p.v)/p.base*.2+r()*.06;
+  else if(p.f==='follow'){const tg=loopOn?sp.v:ch.v+.4;p.v+=(tg-p.v)*(loopOn?.3:.12)+r()*.004*Math.max(1,p.v/10);}
+  else if(p.f==='heat'){const ti=o.pv[0].v;p.v=loopOn?Math.min(100,Math.max(0,8+sp.v*.25+(sp.v-ti)*6+r())):0;}
+  else if(p.f==='cpu')p.v=Math.max(0,1.1*running+r()*.8);
+  else if(p.f==='mem')p.v=62*running+r()*4;
+  else if(p.f==='count')p.v=running;
+  p.sev=sevOf(p);p.stat=p.sev==='NO_ALARM'?'':(p.v>=(p.L.HIGH??Infinity)||p.v>=(p.L.HIHI??Infinity)?(p.sev==='MAJOR'?'HIHI':'HIGH'):(p.sev==='MAJOR'?'LOLO':'LOW'));
+ }
+ o.time=t;pulseRead(o);
+}
+let lastHb=0;
+function tick(){
+ const t=now();
+ for(const o of SIM){
+  if(o.st==='starting'&&t-o.t0>=1.5)finishStart(o);
+  if(o.st==='running'&&t>=o.next){o.next=Math.max(o.next+DELAY,t+.1);read(o)}
+ }
+ if(t-lastHb>=.5){lastHb=t;for(const o of SIM)if(o.st==='running')o.hb=t-o.time}
+ refresh();
+}
+const iocsEl=$('#iocs'),pvsEl=$('#pvs');
+function render(){
+ iocsEl.innerHTML=SIM.map((o,i)=>`<tr data-i="${i}" class="${i===sel?'sel':''}"><td>${o.n}${o.auto?'':' <span class="t">(manual)</span>'}</td><td data-k="st${i}"></td><td data-k="hb${i}"></td><td data-k="ct${i}"></td></tr>`).join('');
+ const o=SIM[sel];
+ pvsEl.innerHTML=`<div class="row" style="justify-content:space-between;margin-bottom:6px"><b style="color:#fff">${o.n}</b><span class="t">${o.hw===false?'software driver, no hardware':'instrument at '+o.ip}</span></div>`+
+  o.pv.map((p,j)=>`<div class="pvrow"><span>${P}:${p.n}${p.t==='aOut'?' <span class="t">(setpoint)</span>':''}</span><span class="v" data-k="pv${j}"></span><span data-k="sv${j}"></span></div>`).join('')+
+  `<div class="row" style="margin-top:10px"><button class="tbtn" data-a="1">Run</button><button class="tbtn" data-a="0">Stop</button><button class="tbtn" data-a="2">Reset</button>${o.hw===false?'':`<button class="tbtn warn" data-a="cable">${o.cable?'Unplug instrument':'Plug it back in'}</button>`}<button class="tbtn" data-a="attach">screen -r</button></div>`;
+ refresh();
+}
+function refresh(){
+ const q=k=>document.querySelector(`[data-k="${k}"]`);
+ SIM.forEach((o,i)=>{
+  const st=q('st'+i);if(!st)return;
+  st.className='st-'+o.st;st.textContent=o.st;
+  const hb=q('hb'+i);hb.textContent=o.time?o.hb.toFixed(1)+' s':'—';hb.className=o.st!=='running'?'t':o.hb>DELAY*2.5?'late':'';
+  q('ct'+i).textContent=`${o.ctrl} ${CTRL[o.ctrl]}`;
+ });
+ labRefresh();phRefresh();
+ const o=SIM[sel];
+ o.pv.forEach((p,j)=>{const v=q('pv'+j),s=q('sv'+j);if(!v)return;
+  const live=o.st==='running';
+  v.textContent=live?`${fmt(p)} ${p.egu||''}`:'not connected';v.className='v'+(live?'':' t');
+  if(live&&(p.sev!=='NO_ALARM')){s.innerHTML=`<span class="sev" style="background:${SEVC[p.sev]}">${p.sev} ${p.stat}</span>`}else s.textContent='';
+ });
+}
+iocsEl.onclick=e=>{const r=e.target.closest('tr');if(r){sel=+r.dataset.i;render()}};
+pvsEl.onclick=e=>{const b=e.target.closest('button');if(!b)return;const o=SIM[sel],a=b.dataset.a;
+ if(a==='cable'){o.cable=!o.cable;print(o.cable?`# cable to ${o.ip} plugged back in`:`# cable to ${o.ip} unplugged`,'n');render();return}
+ if(a==='attach'){run(`screen -r ${o.n}`);return}
+ run(`caput ${P}:MAN:${o.n}_control ${a}`)};
+
+/* terminal */
+const outEl=$('#out'),cmd=$('#cmd'),hist=[];let hi=0;
+function print(s,c){const d=document.createElement('span');if(c)d.className=c;d.textContent=s+'\n';outEl.appendChild(d);outEl.scrollTop=outEl.scrollHeight}
+const pad=s=>s.padEnd(32);
+function lookup(name){
+ let m;
+ if(name===`${P}:MAN:all`)return{kind:'all'};
+ if(m=name.match(new RegExp(`^${P}:MAN:(.+)_(control|hb|time)$`))){const o=SIM.find(x=>x.n===m[1]);if(o)return{kind:m[2],o}}
+ for(const o of SIM){const p=o.pv.find(p=>`${P}:${p.n}`===name);if(p)return{kind:'pv',o,p}}
+ return null;
+}
+const notFound=n=>print(`Channel connect timed out: '${n}' not found.`,'e');
+function parseCtrl(v){const i=['0','1','2'].indexOf(v);if(i>=0)return i;return CTRL.findIndex(c=>c.toLowerCase()===String(v).toLowerCase())}
+function run(line){
+ line=line.trim();if(!line)return;
+ print('$ '+line,'c');hist.push(line);hi=hist.length;
+ const [c,...a]=line.split(/\s+/);
+ if(c==='help'){print(`caget <PV>                 read a PV
+caput <PV> <value>         write a PV
+screen -ls                 list screen sessions
+screen -r <ioc>            show an IOC's session log
+python core/master_ioc.py -i <ioc>
+clear
+PVs: ${P}:MAN:<ioc>_control, _hb, _time, ${P}:MAN:all,
+     ${P}:Outlet_PI, ${P}:Reservoir_TI, ${P}:Reservoir_SP, …`,'n');return}
+ if(c==='clear'){outEl.textContent='';return}
+ if(c==='screen'){
+  if(a[0]==='-ls'){const r=SIM.filter(o=>o.st!=='stopped');print(`There are screens on:\n\t4120.ioc-manager\t(Detached)\n${r.map((o,i)=>`\t${4180+i*7}.${o.n}\t(Detached)`).join('\n')}${r.length?'\n':''}${r.length+1} Sockets in /run/screen/S-lab.`);return}
+  if(a[0]==='-r'){const o=SIM.find(x=>x.n===a[1]);if(!o||o.st==='stopped'){print(`There is no screen to be resumed matching ${a[1]||''}.`,'e');return}print(o.log.slice(-14).join('\n'));print('# Ctrl+A then D detaches without stopping the IOC','n');return}
+  print('usage: screen -ls | screen -r <name>','e');return}
+ if(c==='python'||c==='python3'){const n=a[a.indexOf('-i')+1];const o=SIM.find(x=>x.n===n);
+  if(!o){print(`ERROR Given IOC not in settings file. Select from these:\n${SIM.map(x=>'  '+x.n).join('\n')}`,'e');return}
+  print(`# Runs ${n} in the foreground of this terminal and opens the softioc shell;\n# softioc.dbl() lists its PVs and Ctrl+D exits. Use it to bring up a new device.\n# ${o.st==='stopped'?'To keep this terminal free here, run it through the manager:':'It is already running in screen, and two copies would serve the same PVs.'}\n#   caput ${P}:MAN:${n}_control 1`,'n');return}
+ if(c==='caget'){if(!a[0]){print('usage: caget <PV>','e');return}
+  for(const n of a){const L=lookup(n);
+   if(!L){notFound(n);continue}
+   if(L.kind==='all')print(pad(n)+CTRL[allCtrl]);
+   else if(L.kind==='control')print(pad(n)+CTRL[L.o.ctrl]);
+   else if(L.kind==='hb')print(pad(n)+(L.o.time?L.o.hb.toFixed(4):'0'));
+   else if(L.o.st!=='running')notFound(n);
+   else if(L.kind==='time')print(pad(n)+L.o.time.toFixed(3));
+   else print(pad(n)+fmt(L.p));}
+  return}
+ if(c==='caput'){const[n,v]=a;if(!n||v==null){print('usage: caput <PV> <value>','e');return}
+  const L=lookup(n);if(!L||(['pv','time'].includes(L.kind)&&L.o.st!=='running')){notFound(n);return}
+  if(L.kind==='all'||L.kind==='control'){const i=parseCtrl(v);if(i<0){print(`Error: '${v}' is not a choice: Stop, Run, Reset (0, 1, 2)`,'e');return}
+   const old=L.kind==='all'?allCtrl:L.o.ctrl;print(`Old : ${pad(n)}${CTRL[old]}\nNew : ${pad(n)}${CTRL[i]}`);
+   if(L.kind==='all'){allCtrl=i;const list=SIM.filter(o=>o.auto);print(`# the manager applies ${CTRL[i]} to every autostart IOC: ${list.map(o=>o.n).join(', ')}${i===1&&list.some(o=>o.st!=='stopped')?'\n# Run on an IOC that is already running restarts it':''}`,'n');list.forEach(o=>control(o,i))}
+   else{if(i===1&&L.o.st!=='stopped')print('# already running, so Run restarts it','n');control(L.o,i)}
+   return}
+  if(L.kind==='pv'&&L.p.ch){const p=L.p,i=/^\d+$/.test(v)?+v:p.ch.findIndex(c=>c.toLowerCase()===v.toLowerCase());if(i<0||i>=p.ch.length){print(`Error: '${v}' is not a choice: ${p.ch.join(', ')}`,'e');return}const old=fmt(p);p.v=i;print(`Old : ${pad(n)}${old}\nNew : ${pad(n)}${fmt(p)}`);refresh();return}
+  const x=+v;if(isNaN(x)){print(`Error: '${v}' is not a number`,'e');return}
+  if(L.kind==='hb'||L.kind==='time'){print(`Old : ${pad(n)}...\nNew : ${pad(n)}${x}\n# the next heartbeat or read overwrites it`,'n');return}
+  const p=L.p,old=fmt(p);
+  if(p.t==='aOut'){let y=x;if(p.drvh!=null&&y>p.drvh)y=p.drvh;if(p.drvl!=null&&y<p.drvl)y=p.drvl;p.v=y;print(`Old : ${pad(n)}${old}\nNew : ${pad(n)}${fmt(p)}`);if(y!==x)print(`# clamped by ${y===p.drvh?'DRVH '+p.drvh:'DRVL '+p.drvl} from settings.yaml records`,'n');else if(p.n==='Reservoir_SP')print('# the controller now drives Reservoir_TI toward it; watch its alarm state','n');refresh();return}
+  p.v=x;print(`Old : ${pad(n)}${old}\nNew : ${pad(n)}${fmt(p)}\n# a readback: the next read from the instrument overwrites it`,'n');refresh();return}
+ print(`${c}: command not found. Type help.`,'e');
+}
+$('#pf').onsubmit=e=>{e.preventDefault();run(cmd.value);cmd.value=''};
+cmd.onkeydown=e=>{if(e.key==='ArrowUp'&&hi>0){cmd.value=hist[--hi];e.preventDefault()}if(e.key==='ArrowDown'){hi=Math.min(hist.length,hi+1);cmd.value=hist[hi]||''}};
+/* live lab: drawing + phoebus screen */
+const labsvg=$('#labsvg'),phwin=$('#phwin');
+const LAB={outlet:['pfeiffer_26x','Outlet_PI'],ovc:['pfeiffer_26x','OVC_PI'],cc:['mks937b','OVC_CC_PI'],cell:['lakeshore_336','Reservoir_TI'],cold:['lakeshore_336','Coldhead_TI']};
+const YM={
+pfeiffer_26x:`pfeiffer_26x:
+  module: 'devices.instruments.tpg_26x'
+  autostart: True
+  ip: '192.0.2.30'
+  port: '1001'
+  timeout: 2
+  delay: 2
+  channels:
+    - Outlet_PI
+    - OVC_PI`,
+lakeshore_336:`lakeshore_336:
+  module: 'devices.instruments.ls336'
+  autostart: True
+  ip: '192.0.2.30'
+  port: '1002'
+  timeout: 2
+  delay: 2
+  channels:
+    - Reservoir     # loop: Reservoir_TI, Reservoir_SP, heater...
+    - None
+    - Coldhead_TI   # readback only
+    - None`,
+mks937b:`mks937b:
+  module: 'devices.instruments.mks937b'
+  autostart: False
+  ip: '192.0.2.30'
+  port: '1003'
+  address: '003'
+  timeout: 2
+  delay: 2
+  channels:
+    - OVC_CC_PI
+    - None
+    - OVC_Pirani_PI`};
+const INFO={
+ intro:['A live, simulated lab','On the left, the lab and its network drawn as a P&ID; on the right, the operator’s Phoebus screen. Both show the same PVs. Change a setpoint, the loop mode or an IOC on the screen, or use the buttons above, and follow each write in pink: through the switch to the IOC server, then out through the adapter to the instrument. Click anything to see how it is configured.'],
+ outlet:['PI 101: MYLAB:Outlet_PI','Pressure on the gas outlet line. The Pfeiffer TPG 262 reads the gauge, and the pfeiffer_26x IOC asks the TPG for both of its gauges through port 1001 of the serial-to-Ethernet adapter.','pfeiffer_26x'],
+ ovc:['PI 102: MYLAB:OVC_PI','Insulating-vacuum pressure, the TPG 262’s second gauge. One IOC serves every channel of one controller, so both gauges come from the same pfeiffer_26x entry.','pfeiffer_26x'],
+ cc:['PI 103: MYLAB:OVC_CC_PI','A cold-cathode gauge on the same vacuum, read by the MKS 937B. Its IOC has autostart: False, so it stays stopped until someone starts it: set mks937b to Run in the IOC panel.','mks937b'],
+ cell:['TIC 201: MYLAB:Reservoir_TI','The Lakeshore 336 reads the reservoir sensor and drives the reservoir heater in a closed loop, through the heater power line. From the single channel name Reservoir, the ls336 driver makes Reservoir_TI, Reservoir_Heater, Reservoir_SP, the PID gains, mode and range. The liquid boils away if the reservoir warms past about 5 K, and the heater glows with its output.','lakeshore_336'],
+ liq:['Liquifier','A cryocooler cold head condenses the helium gas fed from the bottle, and the liquid drips into the reservoir. Its temperature, MYLAB:Coldhead_TI, is read by the Lakeshore 336.','lakeshore_336'],
+ cold:['TI 202: MYLAB:Coldhead_TI','A readback-only input on the same Lakeshore 336. A channel name ending in _TI tells the ls336 driver to make just one temperature PV for it.','lakeshore_336'],
+ tpg:['Pfeiffer TPG 262 gauge controller','An instrument with an RS-232 port and no network connection of its own. The pfeiffer_26x IOC reaches it through the adapter, using the tpg_26x telnet driver.','pfeiffer_26x'],
+ ls:['Lakeshore 336 temperature controller','Four sensor inputs and two heater outputs. The lakeshore_336 IOC uses inputs A and C here; None skips B and D.','lakeshore_336'],
+ mks:['MKS 937B vacuum gauge controller','Several gauges on one serial line, addressed by the address key in its settings entry.','mks937b'],
+ adapter:['Serial-to-Ethernet adapter','Turns each RS-232 port into a TCP port. Each IOC opens its own telnet connection to the adapter’s address on its own port, from ip and port in settings.yaml. Instruments with their own Ethernet, such as the Datexel Modbus modules, plug straight into the switch.',null,`# settings.yaml
+pfeiffer_26x:   ip: '192.0.2.30'  port: '1001'
+lakeshore_336:  ip: '192.0.2.30'  port: '1002'
+mks937b:        ip: '192.0.2.30'  port: '1003'`],
+ switch:['Lab network','Instruments, the IOC server and operator PCs share one network. general.epics_addr_list sets the broadcast addresses Channel Access searches; \'None\' leaves that to the environment.',null,`# settings.yaml
+general:
+  prefix: MYLAB
+  log_dir: 'logs'
+  epics_addr_list: '192.0.2.255'
+  delay: 0.5`],
+ server:['IOC server','Runs ioc_manager.py and one GNU Screen session per IOC, all from the deployment folder. Lights: green running, amber starting, grey stopped.',null,`$ ./start_ioc_manager.sh
+$ caput MYLAB:MAN:all 1
+$ screen -ls`]
+};
+const BLK={
+ disp:['The display: target.bob','P is set once, on the display, and every embedded block inherits it. Point P at another deployment’s prefix and the same screen works there.','<display version="2.0.0">\n  <name>MYLAB Target</name>\n  <macros>\n    <P>MYLAB</P>\n  </macros>\n  ...\n</display>',[]],
+ loop:['Reservoir loop: ls336_compact.bob','The template for one Lakeshore 336 control loop: temperature, setpoint, heater and mode. Its Details… button opens subpanels/ls336.bob with the same macros, for heater range, manual output and PID gains.','ls336_compact.bob',[['CH','Reservoir'],['LABEL','Reservoir loop']],['_TI','_SP','_Heater','_Mode'].map(s=>'$(P):$(CH)'+s)],
+ sub:['Subpanel: ls336.bob','Opened by the Details… button. Widget macros pass through to the new display, so it shows the same loop with no extra setup.','<action type="open_display">\n  <file>$(GUI)/subpanels/ls336.bob</file>\n  <target>window</target>\n</action>',[],['_TI','_SP','_Heater','_Mode','_Range','_Manual','_kP','_kI','_kD'].map(s=>'$(P):$(CH)'+s)],
+ 'rb-cold':['Coldhead: readback.bob','The generic single-value block, for any driver whose PVs are named exactly as listed in channels: ls218, lm500, mks937b, tpg_26x, dat8018 and others.','readback.bob',[['CH','Coldhead_TI'],['LABEL','Coldhead']],['$(P):$(CH)']],
+ 'rb-outlet':['Outlet: readback.bob','The same template as the other readbacks; only the macros differ. The border turns orange or red when the PV is in a MINOR or MAJOR alarm, from the limits in settings.yaml.','readback.bob',[['CH','Outlet_PI'],['LABEL','Outlet']],['$(P):$(CH)']],
+ 'rb-ovc':['OVC: readback.bob','The TPG 262’s second gauge, from the same pfeiffer_26x IOC.','readback.bob',[['CH','OVC_PI'],['LABEL','OVC']],['$(P):$(CH)']],
+ 'rb-cc':['Cold cathode: readback.bob','Served by the mks937b IOC, which has autostart: False. Until it runs, Phoebus shows the widget as disconnected. Set it to Run in the IOC panel.','readback.bob',[['CH','OVC_CC_PI'],['LABEL','Cold cathode']],['$(P):$(CH)']],
+ chart:['Strip chart','A standard Phoebus widget, not a template: list the PVs as traces. For history beyond the screen, the archiver IOC writes daily CSV files and the archive viewer plots them.','<widget type="stripchart" version="2.1.0">\n  <traces>\n    <trace><y_pv>$(P):Reservoir_TI</y_pv></trace>\n    <trace><y_pv>$(P):Reservoir_SP</y_pv></trace>\n  </traces>\n</widget>',[],['$(P):Reservoir_TI','$(P):Reservoir_SP']],
+ ioc:['IOC control: generated','make_ioc_panel.py writes this whole panel from settings.yaml: one row per IOC with its Stop/Run/Reset control and heartbeat, plus the All autostart IOCs row. The heartbeat is grey unless the IOC is set to Run, green while fresh, and red once older than max(10 s, 5 × delay).','python core/devices/instruments/gui/ioc/make_ioc_panel.py \\\n    settings.yaml gui/ioc_control.bob',[],['$(P):MAN:<ioc>_control','$(P):MAN:<ioc>_hb','$(P):MAN:all']]
+};
+const LINK={outlet:'rb-outlet',ovc:'rb-ovc',cc:'rb-cc',cold:'rb-cold',liq:'rb-cold',cell:'loop','rb-outlet':'outlet','rb-ovc':'ovc','rb-cc':'cc','rb-cold':'cold',loop:'cell',chart:'cell',sub:'cell'};
+const CTLI={pfeiffer_26x:'tpg',lakeshore_336:'ls',mks937b:'mks'};
+const LOC={Reservoir_Range:1,Reservoir_Manual:0,Reservoir_kP:50,Reservoir_kI:20,Reservoir_kD:0};
+const PVX={};for(const o of SIM)for(const p of o.pv)PVX[p.n]={o,p};
+const findEls=k=>[...labsvg.querySelectorAll(`[data-i="${k}"]`),...phwin.querySelectorAll(`.blk[data-b="${k}"]`)];
+function show(k){
+ document.querySelectorAll('#labsvg [data-i].sel,#phwin .blk.sel').forEach(e=>e.classList.remove('sel'));
+ [k,LINK[k]].filter(Boolean).forEach(x=>findEls(x).forEach(e=>e.classList.add('sel')));
+ let t,d,c='',r='';
+ if(INFO[k]){const I=INFO[k];t=I[0];d=I[1];c=I[2]?'# settings.yaml\n'+YM[I[2]]:I[3]||''}
+ else{const B=BLK[k];t=B[0];d=B[1];
+  c=B[2].endsWith('.bob')&&!B[2].includes('\n')?`<widget type="embedded" version="2.0.0">\n  <file>../core/devices/instruments/gui/templates/${B[2]}</file>\n  <macros>\n${B[3].map(([a,b])=>`    <${a}>${b}</${a}>`).join('\n')}\n  </macros>\n</widget>`:B[2];
+  const mac=Object.fromEntries([['P','MYLAB'],...B[3]]);
+  const res=(B[4]||[]).map(s=>s.replace(/\$\((\w+)\)/g,(m,a)=>mac[a]??(a==='CH'?'Reservoir':m)));
+  r=res.length?'Resolves to '+res.map(x=>`<code>${esc(x)}</code>`).join(', '):''}
+ $('#lt').textContent=t;$('#lp').textContent=d;$('#ly').textContent=c;$('#lr').innerHTML=r;
+ $('#labcap').classList.toggle('nocode',!c);
+}
+labsvg.addEventListener('click',e=>{const g=e.target.closest('[data-i]');if(g)show(g.dataset.i)});
+labsvg.addEventListener('keydown',e=>{const g=e.target.closest('[data-i]');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();show(g.dataset.i)}});
+phwin.addEventListener('click',e=>{const b=e.target.closest('.blk');if(b)show(b.dataset.b)});
+$('#edtog').onclick=e=>{const on=phwin.classList.toggle('edit');e.currentTarget.setAttribute('aria-pressed',on);e.stopPropagation()};
+$('#details').onclick=e=>{$('#phpop').hidden=false;show('sub');e.stopPropagation()};
+$('#popx').onclick=e=>{$('#phpop').hidden=true;show('loop');e.stopPropagation()};
+
+/* writes travel: phoebus -> switch -> IOC server -> adapter -> controller -> instrument */
+function trace(list){list.forEach((it,i)=>setTimeout(()=>{const els=typeof it==='string'?document.querySelectorAll(it):[it];els.forEach(el=>{if(!el)return;el.classList.add('hot');setTimeout(()=>el.classList.remove('hot'),650)})},i*150))}
+const wPath=n=>['#eth-pc','[data-i="switch"]','#eth-sv','#row-'+n,'#eth-sv','[data-i="switch"]','#eth-ad','[data-i="adapter"]','#rs-'+n,`[data-i="${CTLI[n]}"]`];
+const cPath=n=>['#eth-pc','[data-i="switch"]','#eth-sv',n?'#row-'+n:'[data-i="server"]'];
+function pulseRead(o){const r=document.getElementById('rs-'+o.n);if(!r)return;r.classList.add('rd');setTimeout(()=>r.classList.remove('rd'),350)}
+function phSet(n,v,el,label){
+ const X=PVX[n],o=X?X.o:SIM[1];
+ if(o.st!=='running'){print(`# ${o.n} is stopped, so Phoebus cannot write ${P}:${n}`,'e');return}
+ if(X){const p=X.p;if(p.ch)p.v=v;else{let y=v;if(p.drvh!=null)y=Math.min(y,p.drvh);if(p.drvl!=null)y=Math.max(y,p.drvl);p.v=y}print(`# Phoebus wrote ${P}:${n} ${fmt(p)}${p.drvh!=null&&v>p.drvh?' (DRVH clamp)':''}`,'n')}
+ else{LOC[n]=v;print(`# Phoebus wrote ${P}:${n} ${label??v}`,'n')}
+ trace([el,...wPath(o.n),'#pw-heater','[data-i="cell"]']);refresh();
+}
+function phCtl(k,i,el){
+ if(k==='all'){allCtrl=i;print(`# Phoebus wrote ${P}:MAN:all ${CTRL[i]}`,'n');SIM.filter(o=>o.auto).forEach(o=>control(o,i));trace([el,...cPath()])}
+ else{const o=SIM.find(x=>x.n===k);print(`# Phoebus wrote ${P}:MAN:${k}_control ${CTRL[i]}`,'n');control(o,i);trace([el,...cPath(k)])}
+ refresh();
+}
+phwin.addEventListener('keydown',e=>{const t=e.target;if(e.key==='Escape'&&!$('#phpop').hidden){$('#phpop').hidden=true;return}
+ if(e.key!=='Enter'||!t.matches('input.te'))return;e.preventDefault();const x=parseFloat(t.value);t.blur();if(isNaN(x))return;
+ phSet(t.dataset.pv||t.dataset.loc,x,t)});
+phwin.addEventListener('change',e=>{const t=e.target;if(!t.matches('select'))return;const i=+t.value;
+ if(t.dataset.pv||t.dataset.loc)phSet(t.dataset.pv||t.dataset.loc,i,t,t.options[i].text);
+ else if(t.dataset.ctl)phCtl(t.dataset.ctl,i,t);
+ t.blur()});
+
+/* try buttons */
+const phq=s=>phwin.querySelector('.phbody '+s);
+const TRY=[
+ ['Setpoint 20 K',()=>phSet('Reservoir_SP',20,phq('[data-pv="Reservoir_SP"]'))],
+ ['Setpoint 300 K, into alarm',()=>phSet('Reservoir_SP',300,phq('[data-pv="Reservoir_SP"]'))],
+ ['Setpoint 4.2 K',()=>phSet('Reservoir_SP',4.2,phq('[data-pv="Reservoir_SP"]'))],
+ [()=>PVX.Reservoir_Mode.p.v?'Heater loop off':'Heater loop on',()=>{const v=PVX.Reservoir_Mode.p.v?0:1;phSet('Reservoir_Mode',v,phq('[data-pv="Reservoir_Mode"]'))}],
+ [()=>SIM[3].st==='stopped'?'Start mks937b':'Stop mks937b',()=>phCtl('mks937b',SIM[3].st==='stopped'?1:0,phq('[data-ctl="mks937b"]'))],
+ [()=>SIM[0].cable?'Unplug the TPG 262':'Plug the TPG 262 back in',()=>{const o=SIM[0];o.cable=!o.cable;print(o.cable?`# cable to the TPG 262 plugged back in`:`# cable to the TPG 262 unplugged: its PVs go to a read alarm and its heartbeat climbs`,'n');trace(['#rs-pfeiffer_26x','[data-i="tpg"]']);render()}]
+];
+const tryEl=$('#try');
+tryEl.innerHTML=TRY.map((t,i)=>`<button class="chipb" data-t="${i}"></button>`).join('');
+tryEl.onclick=e=>{const b=e.target.closest('[data-t]');if(b)TRY[+b.dataset.t][1]()};
+function tryRefresh(){tryEl.querySelectorAll('[data-t]').forEach(b=>{const l=TRY[+b.dataset.t][0];const s=typeof l==='function'?l():l;if(b.textContent!==s)b.textContent=s})}
+
+/* IOC panel rows */
+$('#iocg').innerHTML='<span class="h">IOC</span><span class="h">Auto</span><span class="h">Control</span><span class="h">Heartbeat</span>'+
+ '<b>All autostart IOCs</b><span></span><select class="cb" data-ctl="all" aria-label="All autostart IOCs">'+CTRL.map((c,i)=>`<option value="${i}">${c}</option>`).join('')+'</select><span></span>'+
+ SIM.map(o=>`<span>${o.n}</span><span>${o.auto?'True':'False'}</span><select class="cb" data-ctl="${o.n}" aria-label="${o.n} control">${CTRL.map((c,i)=>`<option value="${i}">${c}</option>`).join('')}</select><div class="tu hb" data-hb="${o.n}"></div>`).join('');
+
+const LEDC={running:'var(--ok)',starting:'var(--minor)',stopped:'var(--line)'};
+function labRefresh(){
+ for(const[k,[n,pn]]of Object.entries(LAB)){
+  const o=SIM.find(x=>x.n===n),p=o.pv.find(x=>x.n===pn),t=document.getElementById('v-'+k),g=labsvg.querySelector(`.bub[data-i="${k}"]`),c=g.querySelector('circle');
+  const live=o.st==='running',al=live&&p.sev!=='NO_ALARM';
+  t.textContent=live?`${fmt(p)} ${p.egu||''}`:o.st==='starting'?'starting':'IOC stopped';
+  t.style.fill=live?'':'var(--mute)';
+  c.style.fill=al?SEVC[p.sev]:live?'':'var(--soft)';c.classList.toggle('off',!live);g.classList.toggle('al',al);
+ }
+ document.getElementById('led-ioc-manager').style.fill='var(--ok)';
+ for(const o of SIM){const l=document.getElementById('led-'+o.n);if(l)l.style.fill=LEDC[o.st];const r=document.getElementById('rs-'+o.n);if(r)r.classList.toggle('cut',!o.cable)}
+ const ls=SIM[1],live=ls.st==='running',cr=document.getElementById('cellr'),ct=document.getElementById('celltx');
+ if(live){const T=PVX.Reservoir_TI.p.v,f=Math.min(1,Math.max(0,Math.log(Math.max(T,3)/3)/Math.log(100)));cr.style.fill=`hsl(${Math.round(215-212*f)} 85% 70%)`;ct.style.fill='#000'}
+ else{cr.style.fill='';ct.style.fill=''}
+ {const T=PVX.Reservoir_TI.p.v,f=Math.min(1,Math.max(0,(5.2-T)/1)),lq=document.getElementById('liq'),lh=32*f;lq.setAttribute('y',(233-lh).toFixed(1));lq.setAttribute('height',lh.toFixed(1))}
+ document.getElementById('htr').style.opacity=live&&PVX.Reservoir_Mode.p.v?(.2+.8*PVX.Reservoir_Heater.p.v/100).toFixed(2):'.15';
+ tryRefresh();
+}
+function phRefresh(){
+ const act=document.activeElement,ls=SIM[1];
+ phwin.querySelectorAll('[data-pv]').forEach(el=>{const{o,p}=PVX[el.dataset.pv],live=o.st==='running';
+  if(el.tagName==='DIV'){el.classList.toggle('dis',!live);el.textContent=live?`${fmt(p)}${p.egu?' '+p.egu:''}`:`${P}:${p.n}`;el.dataset.s=live?p.sev:''}
+  else{el.classList.toggle('dis',!live);el.disabled=!live;if(el!==act)el.value=live?(el.tagName==='SELECT'?String(p.v):String(+p.v.toFixed(p.p??3))):'';}});
+ phwin.querySelectorAll('[data-loc]').forEach(el=>{const live=ls.st==='running';el.classList.toggle('dis',!live);el.disabled=!live;if(el!==act)el.value=live?String(LOC[el.dataset.loc]):''});
+ phwin.querySelectorAll('[data-ctl]').forEach(el=>{if(el===act)return;el.value=String(el.dataset.ctl==='all'?allCtrl:SIM.find(o=>o.n===el.dataset.ctl).ctrl)});
+ phwin.querySelectorAll('[data-hb]').forEach(el=>{const o=SIM.find(x=>x.n===el.dataset.hb);el.textContent=o.time?o.hb.toFixed(1):'0.0';el.style.background=o.ctrl!==1?'#f0f0f0':o.hb>10?'rgb(255,0,0)':'rgb(0,255,0)'});
+}
+
+/* strip chart */
+const HIST=[],chart=$('#chart');
+{let ti=3.8;for(let i=0;i<118;i++){const sp=i<45?3.8:4.2;ti+=(sp-ti)*.12+(Math.random()-.5)*.004;HIST.push({ti,sp})}}
+function drawChart(){const W=chart.clientWidth,H=124;if(!W)return;chart.setAttribute('viewBox',`0 0 ${W} ${H}`);
+ const vals=HIST.filter(h=>h).flatMap(h=>[h.ti,h.sp]);let lo=Math.min(...vals),hi=Math.max(...vals);
+ if(!vals.length){lo=0;hi=10}if(hi-lo<1){const m=(hi+lo)/2;lo=m-.5;hi=m+.5}const pd=(hi-lo)*.1,mn=lo;lo-=pd;hi+=pd;if(mn>=0&&lo<0)lo=0;
+ const L=40,R=6,T=6,B=18,x=i=>L+(W-L-R)*i/119,y=v=>T+(H-T-B)*(1-(v-lo)/(hi-lo));
+ const path=key=>{let d='',pen=false;HIST.forEach((h,i)=>{const i2=i+120-HIST.length;if(!h){pen=false;return}d+=(pen?'L':'M')+x(i2).toFixed(1)+','+y(h[key]).toFixed(1);pen=true});return d};
+ const g=[0,.5,1].map(f=>{const v=lo+(hi-lo)*f,yy=y(v);return `<line x1="${L}" x2="${W-R}" y1="${yy}" y2="${yy}" stroke="#e3e3e3"/><text x="${L-5}" y="${yy+4}" text-anchor="end">${v.toFixed(hi-lo<5?2:0)}</text>`}).join('');
+ chart.innerHTML=g+`<text x="${L}" y="${H-4}">−2 min</text><text x="${W-R}" y="${H-4}" text-anchor="end">now</text><path d="${path('sp')}" fill="none" stroke="#e07000" stroke-width="2" stroke-dasharray="5 3"/><path d="${path('ti')}" fill="none" stroke="#1f4fff" stroke-width="2"/>`;}
+const roChart=new ResizeObserver(drawChart);roChart.observe(chart);
+setInterval(()=>{const ls=SIM[1];HIST.push(ls.st==='running'?{ti:ls.pv[0].v,sp:ls.pv[2].v}:null);if(HIST.length>120)HIST.shift();drawChart()},1000);
+show('intro');
+const QUICK=[`caput ${P}:MAN:mks937b_control 1`,`caput ${P}:Reservoir_SP 305`,`caput ${P}:Reservoir_SP 0.5`,`caget ${P}:MAN:pfeiffer_26x_hb`,'screen -ls',`caput ${P}:MAN:all 0`,`caput ${P}:MAN:all 1`];
+$('#quick').innerHTML=QUICK.map((q,i)=>`<button class="tbtn" data-q="${i}">${esc(q)}</button>`).join('');
+$('#quick').onclick=e=>{const b=e.target.closest('button');if(b)run(QUICK[+b.dataset.q])};
+{print('$ ./start_ioc_manager.sh','c');print('# ioc_manager.py is now running in screen session ioc-manager','n');
+ print(`$ caput ${P}:MAN:all 1`,'c');print(`Old : ${pad(P+':MAN:all')}Stop\nNew : ${pad(P+':MAN:all')}Run`);
+ print('# pfeiffer_26x, lakeshore_336 and ioc_load start; mks937b has autostart: False\n# Type help, or try the buttons above.','n');
+ const t=now();SIM.forEach(o=>{if(o.auto){o.st='starting';o.t0=t-1.5;finishStart(o);o.next=t+Math.random()*DELAY;read(o)}});
+ render();setInterval(tick,250);}
+
+/* ---------- repos ---------- */
+const COMMITS=[['f1e3904','Rewrite README for submodule-based deployments'],['7a5360d','Rename deployment driver folder to local_devices'],['6445602','ioc_load: no alarm severities by default'],['d9c6fb4','Alarm only on limits given in settings records']];
+const MORE=[['3be1a07','Fix ls336 heater range readback'],['9c42d15','Add sr844 example settings'],['51f0e8a','Commander: show alarm severity in PV view']];
+const DEPS=[{n:'mylab_epics',at:3},{n:'target_lab',at:1},{n:'magnet_test',at:2}];
+const TOTAL=COMMITS.length+MORE.length;
+function pinsRender(){
+ const x=i=>(4+i/(TOTAL-1)*92).toFixed(2)+'%';
+ const head=COMMITS.length-1;
+ $('#pins').style.gridTemplateColumns='minmax(7.5em,auto) minmax(0,1fr) auto';
+ $('#pins').innerHTML=`<span class="nm">toolkit<small>main, ${COMMITS[head][0]}</small></span><div class="trk">${COMMITS.map((c,i)=>`<button class="cm${i>3?' new':''}" style="left:${x(i)}" title="${c[0]} ${esc(c[1])}" aria-label="Commit ${c[0]}: ${esc(c[1])}" data-c="${i}"></button>`).join('')}</div><span></span>`+
+  DEPS.map((d,j)=>`<span class="nm">${d.n}<small>core at ${COMMITS[d.at][0]}${d.at<head?`, ${head-d.at} behind`:', up to date'}</small></span><div class="trk"><span class="pin" style="left:${x(d.at)}"></span></div><button class="btn" data-d="${j}" ${d.at===head?'disabled':''}>Update core</button>`).join('');
+ $('#push').disabled=COMMITS.length>=TOTAL;
+}
+$('#pins').onclick=e=>{const c=e.target.closest('[data-c]'),d=e.target.closest('[data-d]');
+ if(c){const k=COMMITS[+c.dataset.c];$('#cmsg').textContent=`${k[0]}: ${k[1]}`}
+ if(d){const D=DEPS[+d.dataset.d];D.at=COMMITS.length-1;$('#cmdbox').textContent=`~/${D.n}$ git submodule update --remote core\n~/${D.n}$ git add core\n~/${D.n}$ git commit -m "Update softioc_toolkit"\n~/${D.n}$ git push\n# on the lab machine: git pull --recurse-submodules, then restart the IOCs`;pinsRender()}};
+$('#push').onclick=()=>{const k=MORE[COMMITS.length-4];COMMITS.push(k);$('#cmsg').textContent=`${k[0]}: ${k[1]}`;$('#cmdbox').textContent=`~/mylab_epics/core$ git switch main\n~/mylab_epics/core$ git commit -am "${k[1]}"\n~/mylab_epics/core$ git push\n# every deployment is still pinned where it was`;pinsRender()};
+$('#cmdbox').textContent='# Fixes can be made from any deployment\'s core/ folder,\n# which is a full clone of the toolkit.';
+pinsRender();
+
+/* ---------- driver ---------- */
+const CODE=`from softioc import builder
+from ..telnet_base import TelnetDevice, TelnetConnection
+
+
+class Device(TelnetDevice):
+    """Pfeiffer TPG 261/262 vacuum gauge controller"""
+
+    def _create_pvs(self):
+        for channel in self._skip_none_channels():
+            self.pvs[channel] = builder.aIn(channel, **self.sevr)
+
+    def _create_connection(self):
+        return DeviceConnection(self.settings['ip'],
+                                self.settings['port'],
+                                self.settings['timeout'])
+
+
+class DeviceConnection(TelnetConnection):
+
+    def read_all(self):
+        """Return one reading per gauge, in channel order"""
+        try:
+            self.tn.write(b'PRX\\r\\n')
+            self.tn.expect([self.ack_regex], timeout=self.timeout)
+            self.tn.write(b'\\x05')
+            i, match, data = self.tn.expect([self.read_regex], timeout=self.timeout)
+            return [float(x) for x in match.groups()]
+        except Exception as e:
+            raise OSError('TPG26x read')`.split('\n');
+$('#code').innerHTML=CODE.map((l,i)=>`<span class="ln" data-n="${i+1}">${esc(l)||' '}</span>`).join('');
+const DS=[
+ {t:'master_ioc.py builds the Device',l:[5],p:'It imports the <code>module</code> path from settings.yaml and calls <code>Device(prefix, settings[ioc])</code>. The class must be named <code>Device</code>.'},
+ {t:'_create_pvs makes one PV per channel',l:[8,9,10],p:'BaseDevice calls it from <code>__init__</code>. <code>_skip_none_channels()</code> drops <code>None</code> entries. <code>self.sevr</code> holds only <code>DISP</code>, so no PV alarms by default.'},
+ {t:'master_ioc.py applies records',l:[10],p:'For every key of <code>self.pvs</code> that appears under <code>records</code>, it sets those fields on the record before <code>iocInit</code>, adding MAJOR or MINOR to each limit given.'},
+ {t:'connect() opens the connection',l:[12,13,14,15],p:'BaseDevice.connect calls <code>_create_connection</code> with the ip, port and timeout from settings. A failure is printed and retried on the next failed read.'},
+ {t:'Every delay seconds, do_reads',l:[20,21,22,23,24,25,26,27],p:'TelnetDevice.do_reads calls <code>read_all()</code> and sets the readings into the PVs in channel order. On success it clears read alarms, and master_ioc.py stamps <code>MAN:&lt;ioc&gt;_time</code>.'},
+ {t:'A failed read raises OSError',l:[28,29],p:'Every channel gets a MINOR read alarm, the connection is rebuilt, and <code>_time</code> is not stamped, so the manager’s heartbeat for this IOC starts climbing.'}
+];
+const dst=$('#dsteps');
+dst.innerHTML=DS.map((s,i)=>`<li><button data-i="${i}"><b>${s.t}</b><span>${s.p}</span></button></li>`).join('');
+function dshow(i){dst.querySelectorAll('button').forEach((b,j)=>b.classList.toggle('on',j===i));$('#code').querySelectorAll('.ln').forEach((l,j)=>l.classList.toggle('on',DS[i].l.includes(j+1)))}
+dst.onclick=e=>{const b=e.target.closest('button');if(b)dshow(+b.dataset.i)};
+dshow(1);
+
+/* ---------- getting started ---------- */
+const GO=[
+ ['Clone your new repository','Use the empty repository you made on GitHub.','git clone https://github.com/<you>/mylab_epics.git\ncd mylab_epics'],
+ ['Add the toolkit and the template','<code>-b main</code> makes later updates follow the toolkit’s main branch.','git submodule add -b main https://github.com/jdmax/softioc_toolkit.git core\ncp -r core/template/. .'],
+ ['Describe your instruments','Set <code>general.prefix</code> and replace the example IOCs in <code>settings.yaml</code> with your own. Each driver’s entry is in <code>core/devices/instruments/examples/</code>; check it in the <a href="#settings">playground</a> above.','ls core/devices/instruments/examples/\ncat core/devices/instruments/examples/tpg_26x.yaml'],
+ ['Install and test one IOC','The IOC runs in the foreground and opens the softioc shell; <code>softioc.dbl()</code> lists its PVs and Ctrl+D exits.','python -m venv venv\nsource venv/bin/activate\npip install -r core/requirements.txt\npython core/master_ioc.py -i ioc_load'],
+ ['Commit, deploy and run','On the lab machine, clone with submodules, make the venv again, then start the manager and every autostart IOC.','git add .\ngit commit -m "New deployment from softioc_toolkit"\ngit push -u origin main\n\n# on the lab machine\ngit clone --recurse-submodules https://github.com/<you>/mylab_epics.git\n./start_ioc_manager.sh\ncaput MYLAB:MAN:all 1']
+];
+$('#go').innerHTML=GO.map((g,i)=>`<li><h3>${g[0]}</h3><p class="small">${g[1]}</p><div class="cp"><pre><code>${esc(g[2])}</code></pre><button data-g="${i}">Copy</button></div></li>`).join('');
+$('#go').onclick=e=>{const b=e.target.closest('button[data-g]');if(!b)return;
+ navigator.clipboard.writeText(GO[+b.dataset.g][2]).then(()=>{b.textContent='Copied'},()=>{b.textContent='Select and copy'}).finally(()=>setTimeout(()=>{b.textContent='Copy'},1600))};
+
+if(window.jsyaml)analyse();else{$('#msgs').innerHTML='<p class="msg warn">The YAML parser did not load, so the PV list cannot update.</p>'}
+}
+</script>
+</body>
+</html>

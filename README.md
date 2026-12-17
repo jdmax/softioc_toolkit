@@ -6,6 +6,11 @@ It is meant for physics labs that need to bring temperature controllers, pressur
 power supplies, flow controllers, motors and similar devices onto EPICS without writing
 C or building an EPICS base.
 
+**New to the toolkit?** The [interactive introduction](https://jdmax.github.io/softioc_toolkit/)
+runs a simulated lab in the browser: change a setpoint on a Phoebus screen and follow it to
+the instrument, edit a `settings.yaml` and see the PVs it makes, and drive the IOC manager
+from a terminal. Its source is [`docs/index.html`](docs/index.html).
+
 ## Features
 
 - **Driver library**: Modbus TCP, Telnet/serial-over-Ethernet and software drivers for
@@ -37,8 +42,7 @@ A fix or new driver is made once here, and each deployment picks it up by updati
 `core/` submodule, when it is ready to. Each deployment stays pinned to a known toolkit
 commit until then.
 
-[Create a new deployment](#creating-a-new-deployment) from the template in
-`examples/deployment/`.
+[Create a new deployment](#creating-a-new-deployment) from the template in `template/`.
 
 ## Repository layout
 
@@ -64,8 +68,8 @@ softioc_toolkit/
 │   ├── latency_test.py       ← caput → callback round-trip benchmark
 │   ├── stress_test.py        ← burst-write throughput benchmark
 │   └── vaunix_shim/          ← USB-to-TCP shim for Vaunix Lab Bricks (runs on a Pi)
-└── examples/
-    └── deployment/           ← template for a new deployment repository
+├── docs/index.html           ← interactive introduction, served by GitHub Pages
+└── template/                 ← template for a new deployment repository
 ```
 
 All scripts work on the deployment in the **current folder**: they read `settings.yaml`
@@ -98,7 +102,7 @@ For a deployment with no remote yet, use `mkdir mylab_epics && cd mylab_epics &&
 
 ```bash
 git submodule add -b main https://github.com/jdmax/softioc_toolkit.git core
-cp -r core/examples/deployment/. .
+cp -r core/template/. .
 ```
 
 `-b main` makes `git submodule update --remote` follow the toolkit's `main` branch. To
@@ -215,7 +219,7 @@ Deployments made before the toolkit became a submodule have copies of `master_io
    `git rm -r master_ioc.py ioc_manager.py commander.sh start_ioc_manager.sh requirements.txt tools devices`
    (and `.gitmodules` if it only listed `devices`).
 2. Add the toolkit: `git submodule add -b main https://github.com/jdmax/softioc_toolkit.git core`.
-3. Copy `commander.sh`, `start_ioc_manager.sh` and `.gitignore` from `core/examples/deployment/`.
+3. Copy `commander.sh`, `start_ioc_manager.sh` and `.gitignore` from `core/template/`.
 4. In `settings.yaml`, change `logic_devices.archiver` and `logic_devices.status_ioc` to
    `devices.logic.archiver` and `devices.logic.status_ioc`, if you use them.
    `devices.instruments.*` paths don't change. If you have drivers of your own in
@@ -328,13 +332,13 @@ Two IOCs in `devices/logic/` don't talk to hardware. Both are optional.
 
 ## Developing the toolkit
 
-Test changes against the example deployment without making a deployment repository, by
-running the toolkit scripts from `examples/deployment/`:
+Test changes against the deployment template without making a deployment repository, by
+running the toolkit scripts from `template/`:
 
 ```bash
-cd examples/deployment
-python ../../master_ioc.py -i ioc_load
-bash ../../commander.sh
+cd template
+python ../master_ioc.py -i ioc_load
+bash ../commander.sh
 ```
 
 Run the driver tests from the toolkit folder (they need `softioc`, `PyYAML` and `pytest`):
@@ -345,6 +349,12 @@ pytest devices/tests
 
 The tests check that every driver has an example settings entry that builds its PVs, and
 that every Phoebus file parses and links to files that exist.
+
+The interactive introduction, `docs/index.html`, is one self-contained page that you can
+open straight from disk. It doesn't import the toolkit: its simulated deployment and its
+settings-to-PV playground copy how a few drivers name their PVs (`tpg_26x`, `ls336`,
+`ls218`, `lm500`, `dat8018`, `si9700`, `ioc_load`), along with the IOC manager's PVs and the
+Phoebus templates' macros. Update it when you change any of those.
 
 ## Author
 
