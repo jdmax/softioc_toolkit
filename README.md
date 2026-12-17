@@ -6,6 +6,11 @@ It is meant for physics labs that need to bring temperature controllers, pressur
 power supplies, flow controllers, motors and similar devices onto EPICS without writing
 C or building an EPICS base.
 
+**New to the toolkit?** The [interactive introduction](https://jdmax.github.io/softioc_toolkit/)
+runs a simulated lab in the browser: change a setpoint on a Phoebus screen and follow it to
+the instrument, edit a `settings.yaml` and see the PVs it makes, and drive the IOC manager
+from a terminal. Its source is [`docs/index.html`](docs/index.html).
+
 ## Features
 
 - **Driver library**: Modbus TCP, Telnet/serial-over-Ethernet and software drivers for
@@ -64,6 +69,7 @@ softioc_toolkit/
 │   ├── latency_test.py       ← caput → callback round-trip benchmark
 │   ├── stress_test.py        ← burst-write throughput benchmark
 │   └── vaunix_shim/          ← USB-to-TCP shim for Vaunix Lab Bricks (runs on a Pi)
+├── docs/index.html           ← interactive introduction, served by GitHub Pages
 └── examples/
     └── deployment/           ← template for a new deployment repository
 ```
@@ -345,6 +351,12 @@ pytest devices/tests
 
 The tests check that every driver has an example settings entry that builds its PVs, and
 that every Phoebus file parses and links to files that exist.
+
+The interactive introduction, `docs/index.html`, is one self-contained page that you can
+open straight from disk. It doesn't import the toolkit: its simulated deployment and its
+settings-to-PV playground copy how a few drivers name their PVs (`tpg_26x`, `ls336`,
+`ls218`, `lm500`, `dat8018`, `si9700`, `ioc_load`), along with the IOC manager's PVs and the
+Phoebus templates' macros. Update it when you change any of those.
 
 ## Author
 
