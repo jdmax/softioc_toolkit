@@ -377,9 +377,9 @@ header nav.scroll{margin-top:14px;padding-block:8px 12px}
   <g id="row-ioc_load"><circle id="led-ioc_load" cx="525" cy="599" r="6"/><text class="mo" x="537" y="604">ioc_load</text></g></g>
 </svg></div>
     <div class="phwin" id="phwin">
-     <div class="phbar"><span class="tab">MYLAB Target</span><span class="tab dim">ioc_control.bob</span><button class="edbtn" id="edtog" aria-pressed="false">Edit mode</button></div>
+     <div class="phbar"><span class="tab">MYLAB</span><span class="tab dim">ioc_control.bob</span><button class="edbtn" id="edtog" aria-pressed="false">Edit mode</button></div>
      <div class="phbody">
-      <div class="phtitle blk span2" data-b="disp" data-f="display: P=MYLAB"><span>MYLAB Target</span><small>Operator PC, Phoebus</small></div>
+      <div class="phtitle blk span2" data-b="disp" data-f="display: P=MYLAB"><span>MYLAB</span><small>Operator PC, Phoebus</small></div>
       <div class="pg blk" data-b="loop" data-f="ls336_compact.bob"><span class="pgt">Reservoir loop</span>
        <div class="pr"><span>Temp</span><div class="tu" data-pv="Reservoir_TI"></div></div>
        <div class="pr"><span>Setpoint</span><input class="te" data-pv="Reservoir_SP" aria-label="Reservoir setpoint" inputmode="decimal"></div>
@@ -450,7 +450,7 @@ header nav.scroll{margin-top:14px;padding-block:8px 12px}
   <p>The Phoebus screen above is built the way every screen in a deployment is. Every driver ships with a Phoebus template, and none of them contain a PV name. They take the prefix <code>P</code> and the channel <code>CH</code> as macros, which build the same names the driver makes from <code>settings.yaml</code>. Switch on <b>Edit mode</b> in the screen above to see its five embedded templates, its strip chart and its generated IOC panel, then click one to see its XML.</p>
   <ol class="go">
    <li><h3>Set P once, on the display</h3><p class="small">Every embedded block inherits it. Point it at another prefix and the same screen serves another deployment.</p><div class="cp"><pre><code>&lt;display version="2.0.0"&gt;
-  &lt;name&gt;MYLAB Target&lt;/name&gt;
+  &lt;name&gt;MYLAB&lt;/name&gt;
   &lt;macros&gt;
     &lt;P&gt;MYLAB&lt;/P&gt;
   &lt;/macros&gt;</code></pre></div></li>
@@ -1034,7 +1034,7 @@ $ caput MYLAB:MAN:all 1
 $ screen -ls`]
 };
 const BLK={
- disp:['The display: target.bob','P is set once, on the display, and every embedded block inherits it. Point P at another deployment’s prefix and the same screen works there.','<display version="2.0.0">\n  <name>MYLAB Target</name>\n  <macros>\n    <P>MYLAB</P>\n  </macros>\n  ...\n</display>',[]],
+ disp:['The display: target.bob','P is set once, on the display, and every embedded block inherits it. Point P at another deployment’s prefix and the same screen works there.','<display version="2.0.0">\n  <name>MYLAB</name>\n  <macros>\n    <P>MYLAB</P>\n  </macros>\n  ...\n</display>',[]],
  loop:['Reservoir loop: ls336_compact.bob','The template for one Lakeshore 336 control loop: temperature, setpoint, heater and mode. Its Details… button opens subpanels/ls336.bob with the same macros, for heater range, manual output and PID gains.','ls336_compact.bob',[['CH','Reservoir'],['LABEL','Reservoir loop']],['_TI','_SP','_Heater','_Mode'].map(s=>'$(P):$(CH)'+s)],
  sub:['Subpanel: ls336.bob','Opened by the Details… button. Widget macros pass through to the new display, so it shows the same loop with no extra setup.','<action type="open_display">\n  <file>$(GUI)/subpanels/ls336.bob</file>\n  <target>window</target>\n</action>',[],['_TI','_SP','_Heater','_Mode','_Range','_Manual','_kP','_kI','_kD'].map(s=>'$(P):$(CH)'+s)],
  'rb-cold':['Coldhead: readback.bob','The generic single-value block, for any driver whose PVs are named exactly as listed in channels: ls218, lm500, mks937b, tpg_26x, dat8018 and others.','readback.bob',[['CH','Coldhead_TI'],['LABEL','Coldhead']],['$(P):$(CH)']],
