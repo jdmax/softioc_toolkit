@@ -314,6 +314,25 @@ header nav.scroll{margin-top:14px;padding-block:8px 12px}
 #lr code{color:var(--ink)}
 #ly{white-space:pre;overflow-x:auto;overflow-wrap:normal}
 @media(prefers-reduced-motion:reduce){#labsvg #cellr,#labsvg .htr{transition:none}}
+.keys{list-style:none;padding:0;margin:clamp(18px,2.4vw,28px) 0 0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 28px;border-top:1.5px solid color-mix(in srgb,currentColor 25%,transparent);padding-top:clamp(16px,2vw,22px)}
+.keys li{padding:0}
+@media(max-width:900px){.keys{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:560px){.keys{grid-template-columns:minmax(0,1fr)}}
+.keys b{display:block;font-size:17px;margin-bottom:2px}
+.keys a{display:inline-block;margin-top:4px;font-size:14px;font-weight:700}
+.keys p{font-size:15px;margin:0}
+.livehd{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:baseline;margin:clamp(22px,3vw,34px) 0 10px}
+.livehd h2{font-size:clamp(22px,2.6vw,28px);margin:0}
+.livehd p{margin:0}
+.feats{list-style:none;padding:0;margin:20px 0 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:16px}
+.feats>li{background:var(--panel);border:1.5px solid var(--line);border-radius:14px;padding:16px}
+.feats .mod{display:block;font:13px/1.45 "JetBrains Mono",ui-monospace,monospace;color:var(--mute);margin-bottom:6px;overflow-wrap:anywhere}
+.feats p{margin:0}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:14px;margin:20px 0 0}
+.stat{background:var(--panel);border:1.5px solid var(--line);border-radius:14px;padding:14px 16px}
+.stat b{display:block;font-size:clamp(26px,3vw,34px);font-weight:800;line-height:1.1}
+.stat span{display:block;font-size:14px;color:var(--mute);margin-top:4px}
+.statgrp{margin-top:28px}
+.statgrp>h3{margin-bottom:0}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -324,13 +343,22 @@ header nav.scroll{margin-top:14px;padding-block:8px 12px}
   <div class="top"><span>softioc_toolkit</span><a href="https://github.com/jdmax/softioc_toolkit">github.com/jdmax/softioc_toolkit</a></div>
   <h1>EPICS Toolkit in Python</h1>
   <div class="intro">
-   <p class="lead">Simplify the creation, operation and management of laboratory control and monitoring systems. softioc_toolkit brings temperature controllers, vacuum gauges, power supplies, flow controllers and motors onto EPICS, the control system of large physics facilities, entirely in Python: no C, and no EPICS base to build.</p>
-   <p class="lead">Describe your lab’s instruments in one <code>settings.yaml</code>. The toolkit runs each one as its own soft IOC on a server, starts and watches them, and gives operators screens, a terminal console and an archive of every reading.</p>
+   <p class="lead">Simplify the creation, operation and management of laboratory control and monitoring systems. EPICS runs accelerators and telescopes, and its screens, archivers and alarm tools are mature and free. But a full EPICS installation is written in C, takes a long time to build and is hard to learn, so small labs and university groups often turn to LabVIEW instead, which is licensed, proprietary and hard to keep in git.</p>
+   <p class="lead">softioc_toolkit is a third way. Built on Diamond Light Source’s pythonSoftIOC, it runs each lab instrument as a small EPICS server written in Python, configured from one YAML file. It ran the Jefferson Lab Hall B cryotarget from October 2023 to May 2024, with 18 IOCs, 174 PVs and 17 instruments on Jefferson Lab’s EPICS network.</p>
   </div>
+  <ul class="keys">
+   <li><b>One soft IOC per instrument</b><p>Each instrument gets its own Python process, serving only its own PVs. If one stops, the others keep running.</p><a href="#how">How it works</a></li>
+   <li><b>Everything over Ethernet</b><p>No IOC hardware. One small server anywhere on the network reaches networked instruments, Modbus I/O modules and serial devices behind an adapter.</p><a href="#lab">See the lab</a></li>
+   <li><b>Short Python drivers</b><p>A driver is a class that makes its PVs and reads its instrument. Base classes handle Telnet, Modbus, alarms and reconnects.</p><a href="#driver">Writing a driver</a></li>
+   <li><b>One settings.yaml</b><p>One file lists every IOC, its address and read rate, its PV names and their EPICS fields and alarm limits.</p><a href="#settings">Settings to PVs</a></li>
+   <li><b>Logic in Python, too</b><p>Status machines, PID loops, an archiver and a load monitor are soft IOCs like any other, free to use any Python library.</p><a href="#logic">Logic IOCs</a></li>
+   <li><b>Managed over EPICS</b><p>A manager IOC starts, stops and watches every IOC through PVs, so Phoebus, a terminal or any EPICS client can run the system.</p><a href="#run">Running IOCs</a></li>
+  </ul>
   <nav class="scroll" aria-label="Sections">
-   <a href="#run">Running IOCs</a><a href="#screens">Phoebus screens</a><a href="#how">How it works</a><a href="#settings">Settings to PVs</a><a href="#repos">Toolkit and deployments</a><a href="#driver">Writing a driver</a><a href="#start">New deployment</a>
+   <a href="#lab">Live lab</a><a href="#how">Soft IOCs</a><a href="#driver">Drivers</a><a href="#settings">Settings to PVs</a><a href="#logic">Logic IOCs</a><a href="#run">Running IOCs</a><a href="#screens">Phoebus screens</a><a href="#perf">Reliability</a><a href="#repos">Deployments</a><a href="#start">Get started</a>
   </nav>
-  <div class="labcard" id="lab">
+  <div class="livehd" id="lab"><h2>A lab running on it</h2><p>A simulated helium liquifier: three instruments, one IOC server, one Phoebus screen.</p></div>
+  <div class="labcard">
    <div class="try"><b>Try it:</b><span id="try" class="row" style="gap:8px"></span><span class="small mute">or change anything on the Phoebus screen.</span></div>
    <div class="livegrid">
     <div class="scroll"><svg id="labsvg" viewBox="0 0 700 632" role="img" aria-label="Piping and instrumentation drawing of a sample cryogenic target lab: pressure gauges and temperature sensors wired to three instrument controllers, a serial-to-Ethernet adapter, a network switch and the IOC server, with Ethernet running on to the operator PC.">
@@ -423,6 +451,94 @@ header nav.scroll{margin-top:14px;padding-block:8px 12px}
  </div>
 </header>
 
+<section class="band" id="how">
+ <div class="wrap">
+  <h2>Each instrument is its own soft IOC</h2>
+  <p>A traditional EPICS IOC is a computer wired to its instruments, often a board in a VME crate. A soft IOC does the same job, holding records and serving them as process variables (PVs), but it runs on an ordinary server and reaches its instrument over the network. Here every instrument gets its own: <code>master_ioc.py -i &lt;name&gt;</code> reads that instrument’s entry in <code>settings.yaml</code>, loads its driver, makes its PVs and polls it on a timer, while writes to its PVs are sent to the instrument as they happen.</p>
+  <p>Follow one pressure reading from <code>settings.yaml</code> to an operator’s screen. Use Next, the step numbers or the arrow keys.</p>
+  <div class="stage">
+   <div id="diag" class="focus">
+    <svg id="links" aria-hidden="true"></svg>
+    <div class="col mid"><h4>Lab hardware</h4>
+     <div class="nd" data-n="hwt"><b>Pfeiffer TPG 262</b><span>vacuum gauges<br>192.0.2.30, port 1001</span></div>
+     <div class="nd" data-n="hwl"><b>Lakeshore 336</b><span>temperature controller<br>192.0.2.30, port 1002</span></div>
+    </div>
+    <div class="col"><h4>IOC host, in the deployment folder</h4>
+     <div class="nd" data-n="set"><b>settings.yaml</b><span>prefix: MYLAB<br>one top-level key per IOC</span></div>
+     <div class="nd" data-n="man"><b>ioc_manager.py</b><span>MYLAB:MAN:&lt;ioc&gt;_control<br>MYLAB:MAN:&lt;ioc&gt;_hb, MYLAB:MAN:all</span></div>
+     <div class="grp" data-n="scr"><small>GNU Screen sessions</small>
+      <div class="nd" data-n="st"><b>pfeiffer_26x</b><span>master_ioc.py -i pfeiffer_26x<br>driver: tpg_26x</span></div>
+      <div class="nd" data-n="sl"><b>lakeshore_336</b><span>master_ioc.py -i lakeshore_336<br>driver: ls336</span></div>
+     </div>
+    </div>
+    <div class="col mid"><h4>Channel Access network</h4>
+     <div class="nd" data-n="ca"><b>Process variables</b><span>MYLAB:Outlet_PI<br>MYLAB:OVC_PI<br>MYLAB:Reservoir_TI<br>MYLAB:Reservoir_SP<br>MYLAB:MAN:pfeiffer_26x_time<br>…</span></div>
+    </div>
+    <div class="col mid"><h4>Clients</h4>
+     <div class="nd" data-n="pho"><b>Phoebus screens</b><span>.bob panels with macros</span></div>
+     <div class="nd" data-n="cmd"><b>Commander</b><span>tools/ioc_cli.py</span></div>
+     <div class="nd" data-n="arc"><b>Archiver IOC</b><span>daily CSV files</span></div>
+    </div>
+   </div>
+   <div class="cap">
+    <div><h3 id="capT"></h3><p id="capP"></p><div class="dots" id="dots"></div></div>
+    <div class="row"><button class="btn" id="prev">Back</button><button class="btn solid" id="next">Next</button></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="driver">
+ <div class="wrap">
+  <h2>A telnet driver is two methods and a read</h2>
+  <p>Each instrument type has one file with two classes: a <code>Device</code>, which makes the PVs and ties them to the instrument, and a connection, which speaks the instrument’s protocol, often SCPI-style text over Telnet. Drivers subclass <code>TelnetDevice</code>, <code>ModbusDevice</code> or <code>BaseDevice</code>. The base classes supply the read loop, alarms and reconnects; a driver says which PVs it makes, how to connect, and how to read the instrument. Pick a step to see where it happens.</p>
+  <div class="split">
+   <ol class="steps" id="dsteps"></ol>
+   <div class="codewrap"><div class="fn">devices/instruments/tpg_26x.py, condensed</div><div class="scroll" id="code"></div></div>
+  </div>
+  <p style="margin-top:20px">Put a new driver in the toolkit's <code>devices/instruments/</code> so every lab can use it, add a matching <code>devices/instruments/examples/&lt;driver&gt;.yaml</code>, and run <code>pytest devices/tests</code>: the tests check that each example builds its PVs and that every <code>records</code> key names one. Only drivers that make no sense elsewhere go in a deployment's <code>local_devices/</code>.</p>
+ </div>
+</section>
+
+<section class="band" id="settings">
+ <div class="wrap">
+  <h2>settings.yaml decides every PV name</h2>
+  <p>Each top-level key except <code>general</code> is one IOC. Its <code>module</code> picks the driver, its <code>channels</code> name the PVs, and its <code>records</code> set EPICS fields on them. Every PV starts with <code>general.prefix</code>. Edit the file and the PV list follows. Try renaming a channel, swapping one for <code>None</code>, or adding <code>HHSV: MINOR</code> under a limit.</p>
+  <div class="split">
+   <div>
+    <div class="row" style="margin-bottom:10px"><label for="preset" style="margin:0">Start from</label><select id="preset"></select></div>
+    <textarea id="yaml" spellcheck="false" aria-label="settings.yaml"></textarea>
+    <p class="small mute" style="margin-top:8px">This page models the drivers in the list above. Every driver has a ready-to-paste entry in <code>core/devices/instruments/examples/</code>.</p>
+   </div>
+   <div class="card">
+    <div id="msgs"></div>
+    <div id="pvout"></div>
+    <div class="tester" id="tester">
+     <h3>A PV alarms only on the limits you give it</h3>
+     <p class="small mute">An unset limit never alarms. A limit you set is MAJOR (<code>HIHI</code>, <code>LOLO</code>) or MINOR (<code>HIGH</code>, <code>LOW</code>) unless you set its severity field too.</p>
+     <div class="row"><label for="tpv" style="margin:0">PV</label><select id="tpv"></select><label for="tnum" style="margin:0">value</label><input type="number" id="tnum" step="any" style="width:9em"><span class="big" id="tsev"></span></div>
+     <input type="range" id="trange" aria-label="Value">
+     <div class="zone" id="zone"><i id="zmark"></i></div>
+     <div class="zl" id="zl"></div>
+    </div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="logic">
+ <div class="wrap">
+  <h2>Logic IOCs watch other PVs and act on them</h2>
+  <p>Not every IOC talks to hardware. A logic IOC has the same <code>settings.yaml</code> entry, the same <code>do_reads()</code> loop and the same Stop/Run/Reset control as a driver, but it reads and writes other IOCs’ PVs over Channel Access with <code>aioca</code>. That puts all of Python behind a PV: control loops, state machines, file output, system monitoring.</p>
+  <ul class="feats">
+   <li><span class="mod">devices.logic.status_ioc</span><h3>Status machine</h3><p>One <code>status</code> PV with states such as Empty, Filling and Full, read from <code>states.yaml</code>. Choosing a state sets the setpoints and alarm limits that go with it, so filling the Hall B target took one click.</p></li>
+   <li><span class="mod">devices.instruments.pid, pid_controller</span><h3>PID loops</h3><p>pythonSoftIOC has no PID record, so these are Python: any PV in, any PV out, one IOC per loop. <code>pid_controller</code> uses simple_pid; <code>pid</code> adds anti-windup, bumpless Auto/Manual and feed-forward.</p></li>
+   <li><span class="mod">devices.logic.archiver</span><h3>Archiver</h3><p>Writes each running IOC’s PVs to daily CSV files, on change past a deadband or at a set interval. A Streamlit viewer in <code>tools/archive_viewer/</code> plots them.</p></li>
+   <li><span class="mod">devices.instruments.ioc_load</span><h3>Load monitor</h3><p>Uses psutil to publish the total CPU and memory of every running soft IOC, and how many there are. It runs in the lab above as <code>ioc_load</code>.</p></li>
+  </ul>
+ </div>
+</section>
+
 <section class="band" id="run">
  <div class="wrap">
   <h2>The manager runs each IOC in its own screen session</h2>
@@ -468,65 +584,26 @@ header nav.scroll{margin-top:14px;padding-block:8px 12px}
  </div>
 </section>
 
-<section class="band" id="how">
+<section class="band" id="perf">
  <div class="wrap">
-  <h2>How a reading reaches the operator</h2>
-  <p>Follow one pressure reading through the software, from <code>settings.yaml</code> to an operator’s screen. Use Next, the step numbers or the arrow keys.</p>
-  <div class="stage">
-   <div id="diag" class="focus">
-    <svg id="links" aria-hidden="true"></svg>
-    <div class="col mid"><h4>Lab hardware</h4>
-     <div class="nd" data-n="hwt"><b>Pfeiffer TPG 262</b><span>vacuum gauges<br>192.0.2.30, port 1001</span></div>
-     <div class="nd" data-n="hwl"><b>Lakeshore 336</b><span>temperature controller<br>192.0.2.30, port 1002</span></div>
-    </div>
-    <div class="col"><h4>IOC host, in the deployment folder</h4>
-     <div class="nd" data-n="set"><b>settings.yaml</b><span>prefix: MYLAB<br>one top-level key per IOC</span></div>
-     <div class="nd" data-n="man"><b>ioc_manager.py</b><span>MYLAB:MAN:&lt;ioc&gt;_control<br>MYLAB:MAN:&lt;ioc&gt;_hb, MYLAB:MAN:all</span></div>
-     <div class="grp" data-n="scr"><small>GNU Screen sessions</small>
-      <div class="nd" data-n="st"><b>pfeiffer_26x</b><span>master_ioc.py -i pfeiffer_26x<br>driver: tpg_26x</span></div>
-      <div class="nd" data-n="sl"><b>lakeshore_336</b><span>master_ioc.py -i lakeshore_336<br>driver: ls336</span></div>
-     </div>
-    </div>
-    <div class="col mid"><h4>Channel Access network</h4>
-     <div class="nd" data-n="ca"><b>Process variables</b><span>MYLAB:Outlet_PI<br>MYLAB:OVC_PI<br>MYLAB:Reservoir_TI<br>MYLAB:Reservoir_SP<br>MYLAB:MAN:pfeiffer_26x_time<br>…</span></div>
-    </div>
-    <div class="col mid"><h4>Clients</h4>
-     <div class="nd" data-n="pho"><b>Phoebus screens</b><span>.bob panels with macros</span></div>
-     <div class="nd" data-n="cmd"><b>Commander</b><span>tools/ioc_cli.py</span></div>
-     <div class="nd" data-n="arc"><b>Archiver IOC</b><span>daily CSV files</span></div>
-    </div>
-   </div>
-   <div class="cap">
-    <div><h3 id="capT"></h3><p id="capP"></p><div class="dots" id="dots"></div></div>
-    <div class="row"><button class="btn" id="prev">Back</button><button class="btn solid" id="next">Next</button></div>
+  <h2>Light, modular and watched</h2>
+  <p>Every PV pythonSoftIOC makes is an ordinary EPICS record, with the standard alarm limits and severities, so existing alarm handlers and the wider lab network treat it like any other. Each IOC stamps a time PV after every good read, and the manager turns that into a heartbeat: seconds since the last success, which an operator screen or alarm can watch. Because each instrument has its own process, one failure stays in one IOC, and a restart takes a few seconds.</p>
+  <div class="statgrp"><h3>Hall B cryotarget, October 2023 to May 2024</h3>
+   <div class="stats">
+    <div class="stat"><b>18</b><span>soft IOCs</span></div>
+    <div class="stat"><b>174</b><span>process variables</span></div>
+    <div class="stat"><b>17</b><span>instruments: flow controllers, temperature and pressure monitors, level probes, relays, motors</span></div>
    </div>
   </div>
- </div>
-</section>
-
-<section class="band" id="settings">
- <div class="wrap">
-  <h2>settings.yaml decides every PV name</h2>
-  <p>Each top-level key except <code>general</code> is one IOC. Its <code>module</code> picks the driver, its <code>channels</code> name the PVs, and its <code>records</code> set EPICS fields on them. Every PV starts with <code>general.prefix</code>. Edit the file and the PV list follows. Try renaming a channel, swapping one for <code>None</code>, or adding <code>HHSV: MINOR</code> under a limit.</p>
-  <div class="split">
-   <div>
-    <div class="row" style="margin-bottom:10px"><label for="preset" style="margin:0">Start from</label><select id="preset"></select></div>
-    <textarea id="yaml" spellcheck="false" aria-label="settings.yaml"></textarea>
-    <p class="small mute" style="margin-top:8px">This page models the drivers in the list above. Every driver has a ready-to-paste entry in <code>core/devices/instruments/examples/</code>.</p>
-   </div>
-   <div class="card">
-    <div id="msgs"></div>
-    <div id="pvout"></div>
-    <div class="tester" id="tester">
-     <h3>A PV alarms only on the limits you give it</h3>
-     <p class="small mute">An unset limit never alarms. A limit you set is MAJOR (<code>HIHI</code>, <code>LOLO</code>) or MINOR (<code>HIGH</code>, <code>LOW</code>) unless you set its severity field too.</p>
-     <div class="row"><label for="tpv" style="margin:0">PV</label><select id="tpv"></select><label for="tnum" style="margin:0">value</label><input type="number" id="tnum" step="any" style="width:9em"><span class="big" id="tsev"></span></div>
-     <input type="range" id="trange" aria-label="Value">
-     <div class="zone" id="zone"><i id="zmark"></i></div>
-     <div class="zl" id="zl"></div>
-    </div>
+  <div class="statgrp"><h3>Development lab, on an Intel Core i5-6300U mini PC</h3>
+   <div class="stats">
+    <div class="stat"><b>3%</b><span>total CPU for 9 device IOCs</span></div>
+    <div class="stat"><b>500 MB</b><span>memory in use, about</span></div>
+    <div class="stat"><b>1200/s</b><span>write-and-monitor round trips to one IOC from another machine</span></div>
+    <div class="stat"><b>0.75 ms</b><span>average latency in that test, 3.8 ms at most</span></div>
    </div>
   </div>
+  <p class="small mute" style="margin-top:16px">Figures from J. Maxwell, <i>J. Instrum.</i> <b>21</b> P03030 (2026). Measure your own IOCs with <code>tools/latency_test.py</code> and <code>tools/stress_test.py</code>. Not included: an alarm handler (use an existing one) and restoring PV values after a restart.</p>
  </div>
 </section>
 
@@ -559,18 +636,6 @@ header nav.scroll{margin-top:14px;padding-block:8px 12px}
     <p class="small mute" style="margin:8px 0 0">Deployment names and the commits after d9c6fb4 are samples. To pin to a tag instead: <code>git -C core checkout &lt;tag&gt;</code>, then commit <code>core</code>.</p>
    </div>
   </div>
- </div>
-</section>
-
-<section class="band" id="driver">
- <div class="wrap">
-  <h2>A telnet driver is two methods and a read</h2>
-  <p>Drivers subclass <code>TelnetDevice</code>, <code>ModbusDevice</code> or <code>BaseDevice</code>. The base classes supply the read loop, alarms and reconnects; a driver says which PVs it makes, how to connect, and how to read the instrument. Pick a step to see where it happens.</p>
-  <div class="split">
-   <ol class="steps" id="dsteps"></ol>
-   <div class="codewrap"><div class="fn">devices/instruments/tpg_26x.py, condensed</div><div class="scroll" id="code"></div></div>
-  </div>
-  <p style="margin-top:20px">Put a new driver in the toolkit's <code>devices/instruments/</code> so every lab can use it, add a matching <code>devices/instruments/examples/&lt;driver&gt;.yaml</code>, and run <code>pytest devices/tests</code>: the tests check that each example builds its PVs and that every <code>records</code> key names one. Only drivers that make no sense elsewhere go in a deployment's <code>local_devices/</code>.</p>
  </div>
 </section>
 
