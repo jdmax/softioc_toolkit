@@ -339,18 +339,18 @@ header nav.scroll{margin-top:14px;padding-block:8px 12px}
   <h1>EPICS Toolkit in Python</h1>
   <div class="intro">
    <p class="lead">Simplify the creation, operation and management of laboratory control and monitoring systems. EPICS is utilized at large laboratories world-wide, from accelerators to telescopes, and its screens, archivers and alarm tools are mature and free. But a full EPICS installation is written in C, takes a long time to build and is hard to learn, so small labs and university groups often turn to LabVIEW instead, which is licensed, proprietary and hard to keep in git.</p>
-   <p class="lead">softioc_toolkit offers an alternative. Built on Diamond Light Source’s <a href="https://github.com/DiamondLightSource/pythonSoftIOC">pythonSoftIOC</a>, it runs each lab instrument as a small EPICS server written in Python, configured from one YAML file. It's been field-tested in Jefferson Lab experiments with the larger EPICS network. The paper <a href="https://doi.org/10.1088/1748-0221/21/03/P03030">“EPICS for small-scale laboratories with Python soft IOCs”</a> (<i>J. Instrum.</i> 21 P03030, 2026) describes the design.</p>
+   <p class="lead">softioc_toolkit offers an alternative. Built on Diamond Light Source’s <a href="https://github.com/DiamondLightSource/pythonSoftIOC">pythonSoftIOC</a>, it runs each lab instrument as a small EPICS server written in Python, configured from one YAML file. It ran the Jefferson Lab Hall B cryotarget from October 2023 to May 2024, with 18 IOCs, 174 PVs and 17 instruments on Jefferson Lab’s EPICS network. The paper <a href="https://doi.org/10.1088/1748-0221/21/03/P03030">“EPICS for small-scale laboratories with Python soft IOCs”</a> (<i>J. Instrum.</i> 21 P03030, 2026) describes the design.</p>
   </div>
   <ul class="keys">
    <li><b>One soft IOC per instrument</b><p>Each instrument gets its own Python process, serving only its own PVs. If one stops, the others keep running.</p><a href="#how">How it works</a></li>
    <li><b>Everything over Ethernet</b><p>No IOC hardware. One small server anywhere on the network reaches networked instruments, Modbus I/O modules and serial devices behind an adapter.</p><a href="#lab">See the lab</a></li>
-   <li><b>Short Python drivers</b><p>A driver is a class that makes its PVs and reads its instrument. Base classes handle Telnet, Modbus, alarms and reconnects.</p><a href="#driver">Writing a driver</a></li>
    <li><b>One settings.yaml</b><p>One file lists every IOC, its address and read rate, its PV names and their EPICS fields and alarm limits.</p><a href="#settings">Settings to PVs</a></li>
+   <li><b>Short Python drivers</b><p>A driver is a class that makes its PVs and reads its instrument. Base classes handle Telnet, Modbus, alarms and reconnects.</p><a href="#driver">Writing a driver</a></li>
    <li><b>Logic in Python, too</b><p>Status machines, PID loops, an archiver and a load monitor are soft IOCs like any other, free to use any Python library.</p><a href="#logic">Logic IOCs</a></li>
    <li><b>Managed over EPICS</b><p>A manager IOC starts, stops and watches every IOC through PVs, so Phoebus, a terminal or any EPICS client can run the system.</p><a href="#run">Running IOCs</a></li>
   </ul>
   <nav class="scroll" aria-label="Sections">
-   <a href="#lab">Live lab</a><a href="#how">Soft IOCs</a><a href="#driver">Drivers</a><a href="#settings">Settings to PVs</a><a href="#logic">Logic IOCs</a><a href="#run">Running IOCs</a><a href="#screens">Phoebus screens</a><a href="#repos">Deployments</a><a href="#start">Get started</a>
+   <a href="#lab">Live lab</a><a href="#how">Soft IOCs</a><a href="#settings">Settings to PVs</a><a href="#driver">Drivers</a><a href="#logic">Logic IOCs</a><a href="#run">Running IOCs</a><a href="#screens">Phoebus screens</a><a href="#repos">Deployments</a><a href="#start">Get started</a>
   </nav>
   <div class="livehd" id="lab"><h2>An example lab setup</h2><p>A simulated helium liquifier: three instruments, one IOC server, one Phoebus screen.</p></div>
   <div class="labcard">
@@ -483,18 +483,6 @@ header nav.scroll{margin-top:14px;padding-block:8px 12px}
  </div>
 </section>
 
-<section class="band" id="driver">
- <div class="wrap">
-  <h2>A telnet driver is two methods and a read</h2>
-  <p>Each instrument type has one file with two classes: a <code>Device</code>, which makes the PVs and ties them to the instrument, and a connection, which speaks the instrument’s protocol, often SCPI-style text over Telnet. Drivers subclass <code>TelnetDevice</code>, <code>ModbusDevice</code> or <code>BaseDevice</code>. The base classes supply the read loop, alarms and reconnects; a driver says which PVs it makes, how to connect, and how to read the instrument. Pick a step to see where it happens.</p>
-  <div class="split">
-   <ol class="steps" id="dsteps"></ol>
-   <div class="codewrap"><div class="fn">devices/instruments/tpg_26x.py, condensed</div><div class="scroll" id="code"></div></div>
-  </div>
-  <p style="margin-top:20px">Put a new driver in the toolkit's <code>devices/instruments/</code> so every lab can use it, add a matching <code>devices/instruments/examples/&lt;driver&gt;.yaml</code>, and run <code>pytest devices/tests</code>: the tests check that each example builds its PVs and that every <code>records</code> key names one. Only drivers that make no sense elsewhere go in a deployment's <code>local_devices/</code>.</p>
- </div>
-</section>
-
 <section class="band" id="settings">
  <div class="wrap">
   <h2>settings.yaml decides every PV name</h2>
@@ -518,6 +506,18 @@ header nav.scroll{margin-top:14px;padding-block:8px 12px}
     </div>
    </div>
   </div>
+ </div>
+</section>
+
+<section class="band" id="driver">
+ <div class="wrap">
+  <h2>A telnet driver is two methods and a read</h2>
+  <p>Each instrument type has one file with two classes: a <code>Device</code>, which makes the PVs and ties them to the instrument, and a connection, which speaks the instrument’s protocol, often SCPI-style text over Telnet. Drivers subclass <code>TelnetDevice</code>, <code>ModbusDevice</code> or <code>BaseDevice</code>. The base classes supply the read loop, alarms and reconnects; a driver says which PVs it makes, how to connect, and how to read the instrument. Pick a step to see where it happens.</p>
+  <div class="split">
+   <ol class="steps" id="dsteps"></ol>
+   <div class="codewrap"><div class="fn">devices/instruments/tpg_26x.py, condensed</div><div class="scroll" id="code"></div></div>
+  </div>
+  <p style="margin-top:20px">Put a new driver in the toolkit's <code>devices/instruments/</code> so every lab can use it, add a matching <code>devices/instruments/examples/&lt;driver&gt;.yaml</code>, and run <code>pytest devices/tests</code>: the tests check that each example builds its PVs and that every <code>records</code> key names one. Only drivers that make no sense elsewhere go in a deployment's <code>local_devices/</code>.</p>
  </div>
 </section>
 
