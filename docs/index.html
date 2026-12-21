@@ -344,7 +344,7 @@ header nav.scroll{margin-top:14px;padding-block:8px 12px}
   <h1>EPICS Toolkit in Python</h1>
   <div class="intro">
    <p class="lead">Simplify the creation, operation and management of laboratory control and monitoring systems. EPICS runs accelerators and telescopes, and its screens, archivers and alarm tools are mature and free. But a full EPICS installation is written in C, takes a long time to build and is hard to learn, so small labs and university groups often turn to LabVIEW instead, which is licensed, proprietary and hard to keep in git.</p>
-   <p class="lead">softioc_toolkit is a third way. Built on Diamond Light Source’s pythonSoftIOC, it runs each lab instrument as a small EPICS server written in Python, configured from one YAML file. It ran the Jefferson Lab Hall B cryotarget from October 2023 to May 2024, with 18 IOCs, 174 PVs and 17 instruments on Jefferson Lab’s EPICS network.</p>
+   <p class="lead">softioc_toolkit is a third way. Built on Diamond Light Source’s <a href="https://github.com/DiamondLightSource/pythonSoftIOC">pythonSoftIOC</a>, it runs each lab instrument as a small EPICS server written in Python, configured from one YAML file. It ran the Jefferson Lab Hall B cryotarget from October 2023 to May 2024, with 18 IOCs, 174 PVs and 17 instruments on Jefferson Lab’s EPICS network.</p>
   </div>
   <ul class="keys">
    <li><b>One soft IOC per instrument</b><p>Each instrument gets its own Python process, serving only its own PVs. If one stops, the others keep running.</p><a href="#how">How it works</a></li>
