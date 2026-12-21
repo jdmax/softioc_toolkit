@@ -345,12 +345,12 @@ header nav.scroll{margin-top:14px;padding-block:8px 12px}
    <li><b>One soft IOC per instrument</b><p>Each instrument gets its own Python process, serving only its own PVs. If one stops, the others keep running.</p><a href="#how">How it works</a></li>
    <li><b>Everything over Ethernet</b><p>No IOC hardware. One small server anywhere on the network reaches networked instruments, Modbus I/O modules and serial devices behind an adapter.</p><a href="#lab">See the lab</a></li>
    <li><b>One settings.yaml</b><p>One file lists every IOC, its address and read rate, its PV names and their EPICS fields and alarm limits.</p><a href="#settings">Settings to PVs</a></li>
+   <li><b>Managed over EPICS</b><p>A manager IOC starts, stops and watches every IOC through PVs, so Phoebus, a terminal or any EPICS client can run the system.</p><a href="#run">Running IOCs</a></li>
    <li><b>Short Python drivers</b><p>A driver is a class that makes its PVs and reads its instrument. Base classes handle Telnet, Modbus, alarms and reconnects.</p><a href="#driver">Writing a driver</a></li>
    <li><b>Logic in Python, too</b><p>Status machines, PID loops, an archiver and a load monitor are soft IOCs like any other, free to use any Python library.</p><a href="#logic">Logic IOCs</a></li>
-   <li><b>Managed over EPICS</b><p>A manager IOC starts, stops and watches every IOC through PVs, so Phoebus, a terminal or any EPICS client can run the system.</p><a href="#run">Running IOCs</a></li>
   </ul>
   <nav class="scroll" aria-label="Sections">
-   <a href="#lab">Live lab</a><a href="#how">Soft IOCs</a><a href="#settings">Settings to PVs</a><a href="#driver">Drivers</a><a href="#logic">Logic IOCs</a><a href="#run">Running IOCs</a><a href="#screens">Phoebus screens</a><a href="#repos">Deployments</a><a href="#start">Get started</a>
+   <a href="#lab">Live lab</a><a href="#how">Soft IOCs</a><a href="#settings">Settings to PVs</a><a href="#run">Running IOCs</a><a href="#driver">Drivers</a><a href="#logic">Logic IOCs</a><a href="#screens">Phoebus screens</a><a href="#repos">Deployments</a><a href="#start">Get started</a>
   </nav>
   <div class="livehd" id="lab"><h2>An example lab setup</h2><p>A simulated helium liquifier: three instruments, one IOC server, one Phoebus screen.</p></div>
   <div class="labcard">
@@ -509,6 +509,27 @@ header nav.scroll{margin-top:14px;padding-block:8px 12px}
  </div>
 </section>
 
+<section class="band" id="run">
+ <div class="wrap">
+  <h2>The manager runs each IOC in its own screen session</h2>
+  <p>Behind the screen, <code>ioc_manager.py</code> is itself an IOC. For every entry in <code>settings.yaml</code> it serves a <code>_control</code> PV (0 Stop, 1 Run, 2 Reset) and a <code>_hb</code> heartbeat: seconds since that IOC last stamped its <code>_time</code> PV after a good read. This is the same simulated deployment as the lab and the Phoebus screen at the top. Drive it from the terminal or the buttons, then unplug an instrument and watch its heartbeat climb, here and in the IOC panel.</p>
+  <div class="sim">
+   <div class="term">
+    <h3><span>Commander-style view</span><span class="t" style="font-weight:400">./commander.sh</span></h3>
+    <div class="scroll"><table class="cmdr"><thead><tr><th>IOC</th><th>State</th><th>Heartbeat</th><th>Control</th></tr></thead><tbody id="iocs"></tbody></table></div>
+    <div class="pvs" id="pvs"></div>
+   </div>
+   <div class="term">
+    <h3><span>Terminal on the IOC host</span><span class="t" style="font-weight:400">~/mylab_epics</span></h3>
+    <div class="quick" id="quick"></div>
+    <pre id="out" aria-live="polite"></pre>
+    <form class="prompt" id="pf"><span>$</span><input id="cmd" autocomplete="off" spellcheck="false" aria-label="Command" placeholder="type help"></form>
+   </div>
+  </div>
+  <p class="small" style="margin-top:12px">Simulation with sample values; every IOC here reads every 2 s. In a real deployment the start and stop commands only work on the machine running the screen sessions, while <code>caget</code>, <code>caput</code> and Commander's PV views work from anywhere on the EPICS network.</p>
+ </div>
+</section>
+
 <section class="band" id="driver">
  <div class="wrap">
   <h2>A telnet driver is two methods and a read</h2>
@@ -531,27 +552,6 @@ header nav.scroll{margin-top:14px;padding-block:8px 12px}
    <li><span class="mod">devices.logic.archiver</span><h3>Archiver</h3><p>Writes each running IOC’s PVs to daily CSV files, on change past a deadband or at a set interval. A Streamlit viewer in <code>tools/archive_viewer/</code> plots them.</p></li>
    <li><span class="mod">devices.instruments.ioc_load</span><h3>Load monitor</h3><p>Uses psutil to publish the total CPU and memory of every running soft IOC, and how many there are. It runs in the lab above as <code>ioc_load</code>.</p></li>
   </ul>
- </div>
-</section>
-
-<section class="band" id="run">
- <div class="wrap">
-  <h2>The manager runs each IOC in its own screen session</h2>
-  <p>Behind the screen, <code>ioc_manager.py</code> is itself an IOC. For every entry in <code>settings.yaml</code> it serves a <code>_control</code> PV (0 Stop, 1 Run, 2 Reset) and a <code>_hb</code> heartbeat: seconds since that IOC last stamped its <code>_time</code> PV after a good read. This is the same simulated deployment as the lab and the Phoebus screen at the top. Drive it from the terminal or the buttons, then unplug an instrument and watch its heartbeat climb, here and in the IOC panel.</p>
-  <div class="sim">
-   <div class="term">
-    <h3><span>Commander-style view</span><span class="t" style="font-weight:400">./commander.sh</span></h3>
-    <div class="scroll"><table class="cmdr"><thead><tr><th>IOC</th><th>State</th><th>Heartbeat</th><th>Control</th></tr></thead><tbody id="iocs"></tbody></table></div>
-    <div class="pvs" id="pvs"></div>
-   </div>
-   <div class="term">
-    <h3><span>Terminal on the IOC host</span><span class="t" style="font-weight:400">~/mylab_epics</span></h3>
-    <div class="quick" id="quick"></div>
-    <pre id="out" aria-live="polite"></pre>
-    <form class="prompt" id="pf"><span>$</span><input id="cmd" autocomplete="off" spellcheck="false" aria-label="Command" placeholder="type help"></form>
-   </div>
-  </div>
-  <p class="small" style="margin-top:12px">Simulation with sample values; every IOC here reads every 2 s. In a real deployment the start and stop commands only work on the machine running the screen sessions, while <code>caget</code>, <code>caput</code> and Commander's PV views work from anywhere on the EPICS network.</p>
  </div>
 </section>
 
