@@ -89,7 +89,6 @@ nav.scroll a:hover{background:color-mix(in srgb,currentColor 12%,transparent)}
 #labsvg [data-i]:focus-visible .box,#labsvg [data-i]:focus-visible>circle{stroke:var(--em);stroke-width:4}
 .labcap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px 28px;border-top:1.5px solid var(--line);margin-top:12px;padding-top:16px}
 .labcap h3{font-size:20px}
-.labcap[hidden]{display:none}
 @media(max-width:820px){.labcap{grid-template-columns:minmax(0,1fr)}}
 #diag{position:relative;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px 48px}
 #links{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
@@ -354,7 +353,7 @@ header nav.scroll{margin-top:14px;padding-block:8px 12px}
   </nav>
   <div class="livehd" id="lab"><h2>An example lab setup</h2><p>A simulated helium liquifier: three instruments, one IOC server, one Phoebus screen.</p></div>
   <div class="labcard">
-   <div class="try"><b>Try it:</b><span id="try" class="row" style="gap:8px"></span><span class="small mute">or change anything on the Phoebus screen. Click any part to see how it is configured.</span></div>
+   <div class="try"><b>Try it:</b><span id="try" class="row" style="gap:8px"></span><span class="small mute">or change anything on the Phoebus screen.</span></div>
    <div class="livegrid">
     <div class="scroll"><svg id="labsvg" viewBox="0 0 700 632" role="img" aria-label="Piping and instrumentation drawing of a sample cryogenic target lab: pressure gauges and temperature sensors wired to three instrument controllers, a serial-to-Ethernet adapter, a network switch and the IOC server, with Ethernet running on to the operator PC.">
  <rect class="zn" x="4" y="4" width="692" height="624" rx="12"/><text class="zt" x="688" y="30" text-anchor="end">Lab</text>
@@ -438,7 +437,7 @@ header nav.scroll{margin-top:14px;padding-block:8px 12px}
      </div>
     </div>
    </div>
-   <div class="labcap" id="labcap" hidden>
+   <div class="labcap" id="labcap">
     <div><h3 id="lt"></h3><p id="lp"></p><p class="small" id="lr" style="margin:0"></p></div>
     <pre class="cmdbox" id="ly"></pre>
    </div>
@@ -1047,6 +1046,7 @@ mks937b:`mks937b:
     - None
     - OVC_Pirani_PI`};
 const INFO={
+ intro:['A live, simulated lab','On the left, the lab and its network drawn as a P&ID; on the right, the operator’s Phoebus screen. Both show the same PVs. Change a setpoint, the loop mode or an IOC on the screen, or use the buttons above, and follow each write in pink: through the switch to the IOC server, then out through the adapter to the instrument. Click anything to see how it is configured.'],
  outlet:['PI 101: MYLAB:Outlet_PI','Pressure on the gas outlet line. The Pfeiffer TPG 262 reads the gauge, and the pfeiffer_26x IOC asks the TPG for both of its gauges through port 1001 of the serial-to-Ethernet adapter.','pfeiffer_26x'],
  ovc:['PI 102: MYLAB:OVC_PI','Insulating-vacuum pressure, the TPG 262’s second gauge. One IOC serves every channel of one controller, so both gauges come from the same pfeiffer_26x entry.','pfeiffer_26x'],
  cc:['PI 103: MYLAB:OVC_CC_PI','A cold-cathode gauge on the same vacuum, read by the MKS 937B. Its IOC has autostart: False, so it stays stopped until someone starts it: set mks937b to Run in the IOC panel.','mks937b'],
@@ -1098,7 +1098,6 @@ function show(k){
   r=res.length?'Resolves to '+res.map(x=>`<code>${esc(x)}</code>`).join(', '):''}
  $('#lt').textContent=t;$('#lp').textContent=d;$('#ly').textContent=c;$('#lr').innerHTML=r;
  $('#labcap').classList.toggle('nocode',!c);
- $('#labcap').hidden=false;
 }
 labsvg.addEventListener('click',e=>{const g=e.target.closest('[data-i]');if(g)show(g.dataset.i)});
 labsvg.addEventListener('keydown',e=>{const g=e.target.closest('[data-i]');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();show(g.dataset.i)}});
@@ -1192,6 +1191,7 @@ function drawChart(){const W=chart.clientWidth,H=124;if(!W)return;chart.setAttri
  chart.innerHTML=g+`<text x="${L}" y="${H-4}">−2 min</text><text x="${W-R}" y="${H-4}" text-anchor="end">now</text><path d="${path('sp')}" fill="none" stroke="#e07000" stroke-width="2" stroke-dasharray="5 3"/><path d="${path('ti')}" fill="none" stroke="#1f4fff" stroke-width="2"/>`;}
 const roChart=new ResizeObserver(drawChart);roChart.observe(chart);
 setInterval(()=>{const ls=SIM[1];HIST.push(ls.st==='running'?{ti:ls.pv[0].v,sp:ls.pv[2].v}:null);if(HIST.length>120)HIST.shift();drawChart()},1000);
+show('intro');
 const QUICK=[`caput ${P}:MAN:mks937b_control 1`,`caput ${P}:Reservoir_SP 305`,`caput ${P}:Reservoir_SP 0.5`,`caget ${P}:MAN:pfeiffer_26x_hb`,'screen -ls',`caput ${P}:MAN:all 0`,`caput ${P}:MAN:all 1`];
 $('#quick').innerHTML=QUICK.map((q,i)=>`<button class="tbtn" data-q="${i}">${esc(q)}</button>`).join('');
 $('#quick').onclick=e=>{const b=e.target.closest('button');if(b)run(QUICK[+b.dataset.q])};
