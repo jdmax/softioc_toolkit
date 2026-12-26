@@ -190,6 +190,10 @@ input[type=range]{width:100%;min-height:44px;accent-color:var(--accent)}
 .tu{background:#fbfbfb;border:1px solid #c4c4c4;padding:3px 6px;min-height:30px;display:flex;align-items:center;justify-content:flex-end;white-space:nowrap;overflow:hidden;font-variant-numeric:tabular-nums}
 .tu[data-s=MINOR],.te[data-s=MINOR]{border:2px solid rgb(255,128,0)}
 .tu[data-s=MAJOR],.te[data-s=MAJOR]{border:2px solid rgb(255,0,0)}
+.tu[data-s=MINOR]{--sev:rgb(255,128,0)}.tu[data-s=MAJOR]{--sev:rgb(255,0,0)}
+.tu[data-s=MINOR],.tu[data-s=MAJOR]{box-shadow:0 0 0 2px var(--sev);animation:almflash 1s step-end infinite}
+@keyframes almflash{50%{border-color:#c4c4c4;box-shadow:none}}
+@media(prefers-reduced-motion:reduce){.tu[data-s=MINOR],.tu[data-s=MAJOR]{animation:none}}
 .tu.dis,.te.dis,.cb.dis{border:2px dashed rgb(200,0,200);color:#7a7a7a;font-style:italic}
 .tu.dis{justify-content:flex-start;font-size:13px}
 .te{width:100%;background:#fff;border:1px solid #8a8a8a;min-height:30px;padding:0 6px;text-align:right;font:16px "Liberation Sans",Arial,sans-serif;color:#000;border-radius:0}
@@ -247,6 +251,7 @@ footer p{max-width:none}
 .livegrid{display:grid;grid-template-columns:minmax(0,1.22fr) minmax(0,1fr);gap:16px;align-items:start}
 @media(max-width:1100px){.livegrid{grid-template-columns:minmax(0,1fr)}}
 #labsvg{min-width:560px}
+@media(min-width:1101px){.livegrid{align-items:stretch}#labsvg{height:100%}}
 .try{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-bottom:12px}
 .chipb{min-height:40px;padding:0 14px;border-radius:999px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);font:600 14px var(--sans);cursor:pointer}
 .chipb:hover{border-color:var(--accent)}
@@ -410,8 +415,8 @@ input.field,select.field,textarea.field{background:var(--field);color:var(--ink)
   <div class="labcard">
    <div class="try"><b>Try it:</b><span id="try" class="row" style="gap:8px"></span><span class="small mute">or change anything on the Phoebus screen.</span></div>
    <div class="livegrid">
-    <div class="scroll"><svg id="labsvg" viewBox="0 0 700 652" role="img" aria-label="Piping and instrumentation drawing of a sample cryogenic target lab: pressure gauges and temperature sensors wired to three instrument controllers, a serial-to-Ethernet adapter, a network switch and the IOC server, with Ethernet running on to the operator PC.">
- <rect class="zn" x="4" y="4" width="692" height="644" rx="12"/><text class="zt" x="688" y="30" text-anchor="end">Lab</text>
+    <div class="scroll"><svg id="labsvg" viewBox="0 0 700 696" role="img" aria-label="Piping and instrumentation drawing of a sample cryogenic target lab: pressure gauges and temperature sensors wired to three instrument controllers, a serial-to-Ethernet adapter, a network switch and the IOC server, with Ethernet running on to the operator PC.">
+ <rect class="zn" x="4" y="4" width="692" height="688" rx="12"/><text class="zt" x="688" y="30" text-anchor="end">Lab</text>
  <rect class="eq gas" x="22" y="125" width="36" height="135" rx="16"/><rect class="eq gas" x="34" y="114" width="12" height="12" rx="2"/>
  <text class="lb" transform="translate(45,192) rotate(-90)" text-anchor="middle">He gas</text>
  <path class="pl gas" d="M40,114 V20 H270 V45"/><path class="vlv" d="M100,10 L120,30 L120,10 L100,30 Z"/><text class="sm" x="150" y="15">He gas to the liquifier</text>
@@ -422,37 +427,37 @@ input.field,select.field,textarea.field{background:var(--field);color:var(--ink)
  <g data-i="cell"><rect class="eqw" id="cellr" x="232" y="170" width="76" height="65" rx="7"/><rect id="liq" x="234" y="201" width="72" height="32" rx="4"/><text class="lb" id="celltx" x="270" y="192" text-anchor="middle">Reservoir</text></g>
  <polyline class="htr" id="htr" points="244,251 250,244 256,258 262,244 268,258 274,244 280,258 286,244 292,258 296,251"/>
  <path class="pl gas" d="M308,190 H560"/><path class="arr gas" d="M560,183 L574,190 L560,197 Z"/><text class="lb mu" x="556" y="178" text-anchor="end">to recovery</text>
- <path class="pl vac" d="M270,290 V330 H542"/><circle class="eq vac" cx="562" cy="330" r="20"/><path class="eqln vac" d="M550,341 L562,319 L574,341 Z"/>
+ <path class="pl vac" d="M270,290 V342 H542"/><circle class="eq vac" cx="562" cy="342" r="20"/><path class="eqln vac" d="M550,353 L562,331 L574,353 Z"/>
  <text class="lb" x="562" y="300" text-anchor="middle">Turbo pump</text>
- <path class="tap" d="M430,190 V223 M350,330 V358 M470,330 V358"/>
- <path class="sl" d="M207,62 H245 M185,84 V430 M150,263 V215 H232 M150,307 V430 M430,267 V430 M350,402 V430 M470,402 V430"/>
+ <path class="tap" d="M430,190 V223 M350,342 V370 M470,342 V370"/>
+ <path class="sl" d="M207,62 H245 M185,84 V458 M150,263 V215 H232 M150,307 V458 M430,267 V458 M350,414 V458 M470,414 V458"/>
  <g class="bub tt" data-i="cold" tabindex="0"><circle cx="185" cy="62" r="22"/><line x1="163" x2="207" y1="62" y2="62"/><text class="tg" x="185" y="57">TI</text><text class="tn" x="185" y="77">202</text></g>
  <text class="val" id="v-cold" x="155" y="60" text-anchor="end"></text><text class="pvn" x="155" y="77" text-anchor="end">Coldhead_TI</text>
  <g class="bub tt" data-i="cell" tabindex="0"><circle cx="150" cy="285" r="22"/><line x1="128" x2="172" y1="285" y2="285"/><text class="tg" x="150" y="280">TIC</text><text class="tn" x="150" y="300">201</text></g>
  <text class="val" id="v-cell" x="120" y="283" text-anchor="end"></text><text class="pvn" x="120" y="300" text-anchor="end">Reservoir_TI</text>
  <g class="bub pp" data-i="outlet" tabindex="0"><circle cx="430" cy="245" r="22"/><line x1="408" x2="452" y1="245" y2="245"/><text class="tg" x="430" y="240">PI</text><text class="tn" x="430" y="260">101</text></g>
  <text class="val" id="v-outlet" x="458" y="243"></text><text class="pvn" x="458" y="260">Outlet_PI</text>
- <g class="bub pp" data-i="ovc" tabindex="0"><circle cx="350" cy="380" r="22"/><line x1="328" x2="372" y1="380" y2="380"/><text class="tg" x="350" y="375">PI</text><text class="tn" x="350" y="395">102</text></g>
- <text class="val" id="v-ovc" x="322" y="378" text-anchor="end"></text><text class="pvn" x="322" y="395" text-anchor="end">OVC_PI</text>
- <g class="bub pp" data-i="cc" tabindex="0"><circle cx="470" cy="380" r="22"/><line x1="448" x2="492" y1="380" y2="380"/><text class="tg" x="470" y="375">PI</text><text class="tn" x="470" y="395">103</text></g>
- <text class="val" id="v-cc" x="498" y="378"></text><text class="pvn" x="498" y="395">OVC_CC_PI</text>
- <path class="pw" id="pw-heater" d="M200,449 H212 V251 H244"/><text class="sm" transform="translate(208,424) rotate(-90)">heater power</text>
- <g class="ctl inst" data-i="ls" tabindex="0"><rect class="box" x="40" y="430" width="160" height="38" rx="7"/><text class="bt" x="120" y="454" text-anchor="middle">Lakeshore 336</text></g>
- <g class="ctl inst" data-i="tpg" tabindex="0"><rect class="box" x="300" y="430" width="150" height="38" rx="7"/><text class="bt" x="375" y="454" text-anchor="middle">Pfeiffer TPG 262</text></g>
- <g class="ctl inst" data-i="mks" tabindex="0"><rect class="box" x="462" y="430" width="120" height="38" rx="7"/><text class="bt" x="522" y="454" text-anchor="middle">MKS 937B</text></g>
- <path class="rs" id="rs-lakeshore_336" d="M120,468 V500"/><path class="rs" id="rs-pfeiffer_26x" d="M375,468 V500"/><path class="rs" id="rs-mks937b" d="M522,468 V500"/>
- <text class="sm" x="127" y="489">RS-232, port 1002</text><text class="sm" x="382" y="489">port 1001</text><text class="sm" x="529" y="489">port 1003</text>
- <g class="ctl net" data-i="adapter" tabindex="0"><rect class="box" x="30" y="500" width="552" height="36" rx="7"/><text class="bt" x="306" y="523" text-anchor="middle">Serial-to-Ethernet adapter, 192.0.2.30</text></g>
- <g class="ctl net" data-i="switch" tabindex="0"><rect class="box" x="600" y="500" width="80" height="36" rx="7"/><text class="bt" x="640" y="523" text-anchor="middle">Switch</text></g>
- <path class="eth" id="eth-ad" d="M582,518 H600"/><path class="eth" id="eth-sv" d="M640,536 V588 H620"/><path class="eth" id="eth-pc" d="M640,500 V120 H700"/>
+ <g class="bub pp" data-i="ovc" tabindex="0"><circle cx="350" cy="392" r="22"/><line x1="328" x2="372" y1="392" y2="392"/><text class="tg" x="350" y="387">PI</text><text class="tn" x="350" y="407">102</text></g>
+ <text class="val" id="v-ovc" x="322" y="390" text-anchor="end"></text><text class="pvn" x="322" y="407" text-anchor="end">OVC_PI</text>
+ <g class="bub pp" data-i="cc" tabindex="0"><circle cx="470" cy="392" r="22"/><line x1="448" x2="492" y1="392" y2="392"/><text class="tg" x="470" y="387">PI</text><text class="tn" x="470" y="407">103</text></g>
+ <text class="val" id="v-cc" x="498" y="390"></text><text class="pvn" x="498" y="407">OVC_CC_PI</text>
+ <path class="pw" id="pw-heater" d="M200,477 H212 V251 H244"/><text class="sm" transform="translate(208,452) rotate(-90)">heater power</text>
+ <g class="ctl inst" data-i="ls" tabindex="0"><rect class="box" x="40" y="458" width="160" height="38" rx="7"/><text class="bt" x="120" y="482" text-anchor="middle">Lakeshore 336</text></g>
+ <g class="ctl inst" data-i="tpg" tabindex="0"><rect class="box" x="300" y="458" width="150" height="38" rx="7"/><text class="bt" x="375" y="482" text-anchor="middle">Pfeiffer TPG 262</text></g>
+ <g class="ctl inst" data-i="mks" tabindex="0"><rect class="box" x="462" y="458" width="120" height="38" rx="7"/><text class="bt" x="522" y="482" text-anchor="middle">MKS 937B</text></g>
+ <path class="rs" id="rs-lakeshore_336" d="M120,496 V534"/><path class="rs" id="rs-pfeiffer_26x" d="M375,496 V534"/><path class="rs" id="rs-mks937b" d="M522,496 V534"/>
+ <text class="sm" x="127" y="523">RS-232, port 1002</text><text class="sm" x="382" y="523">port 1001</text><text class="sm" x="529" y="523">port 1003</text>
+ <g class="ctl net" data-i="adapter" tabindex="0"><rect class="box" x="30" y="534" width="552" height="36" rx="7"/><text class="bt" x="306" y="557" text-anchor="middle">Serial-to-Ethernet adapter, 192.0.2.30</text></g>
+ <g class="ctl net" data-i="switch" tabindex="0"><rect class="box" x="600" y="534" width="80" height="36" rx="7"/><text class="bt" x="640" y="557" text-anchor="middle">Switch</text></g>
+ <path class="eth" id="eth-ad" d="M582,552 H600"/><path class="eth" id="eth-sv" d="M640,570 V632 H620"/><path class="eth" id="eth-pc" d="M640,534 V120 H700"/>
  <text class="sm em" x="692" y="110" text-anchor="end">Ethernet to the operator PC</text>
- <g class="ctl net" data-i="server" tabindex="0"><rect class="box" x="30" y="556" width="590" height="80" rx="8"/>
-  <text class="bt" x="44" y="578">IOC server</text><text class="sm" x="606" y="578" text-anchor="end">one screen session per IOC</text>
-  <g id="row-ioc-manager"><circle id="led-ioc-manager" cx="50" cy="599" r="6"/><text class="mo" x="62" y="604">ioc-manager</text><text class="sm st" id="st-ioc-manager" x="62" y="623"></text></g>
-  <g id="row-pfeiffer_26x"><circle id="led-pfeiffer_26x" cx="172" cy="599" r="6"/><text class="mo" x="184" y="604">pfeiffer_26x</text><text class="sm st" id="st-pfeiffer_26x" x="184" y="623"></text></g>
-  <g id="row-lakeshore_336"><circle id="led-lakeshore_336" cx="296" cy="599" r="6"/><text class="mo" x="308" y="604">lakeshore_336</text><text class="sm st" id="st-lakeshore_336" x="308" y="623"></text></g>
-  <g id="row-mks937b"><circle id="led-mks937b" cx="430" cy="599" r="6"/><text class="mo" x="442" y="604">mks937b</text><text class="sm st" id="st-mks937b" x="442" y="623"></text></g>
-  <g id="row-ioc_load"><circle id="led-ioc_load" cx="525" cy="599" r="6"/><text class="mo" x="537" y="604">ioc_load</text><text class="sm st" id="st-ioc_load" x="537" y="623"></text></g></g>
+ <g class="ctl net" data-i="server" tabindex="0"><rect class="box" x="30" y="600" width="590" height="80" rx="8"/>
+  <text class="bt" x="44" y="622">IOC server</text><text class="sm" x="606" y="622" text-anchor="end">one screen session per IOC</text>
+  <g id="row-ioc-manager"><circle id="led-ioc-manager" cx="50" cy="643" r="6"/><text class="mo" x="62" y="648">ioc-manager</text><text class="sm st" id="st-ioc-manager" x="62" y="667"></text></g>
+  <g id="row-pfeiffer_26x"><circle id="led-pfeiffer_26x" cx="172" cy="643" r="6"/><text class="mo" x="184" y="648">pfeiffer_26x</text><text class="sm st" id="st-pfeiffer_26x" x="184" y="667"></text></g>
+  <g id="row-lakeshore_336"><circle id="led-lakeshore_336" cx="296" cy="643" r="6"/><text class="mo" x="308" y="648">lakeshore_336</text><text class="sm st" id="st-lakeshore_336" x="308" y="667"></text></g>
+  <g id="row-mks937b"><circle id="led-mks937b" cx="430" cy="643" r="6"/><text class="mo" x="442" y="648">mks937b</text><text class="sm st" id="st-mks937b" x="442" y="667"></text></g>
+  <g id="row-ioc_load"><circle id="led-ioc_load" cx="525" cy="643" r="6"/><text class="mo" x="537" y="648">ioc_load</text><text class="sm st" id="st-ioc_load" x="537" y="667"></text></g></g>
 </svg></div>
     <div class="phwin" id="phwin">
      <div class="phbar"><span class="tab">MYLAB</span><span class="tab dim">ioc_control.bob</span><button class="edbtn" id="edtog" aria-pressed="false">Edit mode</button></div>
@@ -896,7 +901,7 @@ preset.onchange=()=>{ta.value=PRESETS[+preset.value][1];store.set('sit-preset',p
 const P='MYLAB',now=()=>Date.now()/1000;
 const SIM=[
  {n:'pfeiffer_26x',drv:'TPG26x',ip:'192.0.2.30',auto:true,pv:[{n:'Outlet_PI',t:'aIn',v:1013,p:1,egu:'mbar',L:{HIHI:1300,HIGH:1200,LOW:-100,LOLO:-150},f:'walk',a:.8},{n:'OVC_PI',t:'aIn',v:3.2e-6,x:1,egu:'mbar',f:'rel'}]},
- {n:'lakeshore_336',drv:'LS336',ip:'192.0.2.30',auto:true,pv:[{n:'Reservoir_TI',t:'aIn',v:4.2,p:3,egu:'K',L:{HIHI:310,HIGH:300,LOW:2,LOLO:1},f:'follow'},{n:'Reservoir_Heater',t:'aIn',v:14,p:1,egu:'%',f:'heat'},{n:'Reservoir_SP',t:'aOut',v:4.2,p:3,egu:'K',drvh:300,drvl:0},{n:'Coldhead_TI',t:'aIn',v:3.12,p:3,egu:'K',f:'walk',a:.01},{n:'Reservoir_Mode',t:'mbbOut',v:1,ch:['Off','Closed Loop','Zone','Open Loop']}]},
+ {n:'lakeshore_336',drv:'LS336',ip:'192.0.2.30',auto:true,pv:[{n:'Reservoir_TI',t:'aIn',v:4.2,p:3,egu:'K',L:{HIHI:290,HIGH:250,LOW:2,LOLO:1},f:'follow'},{n:'Reservoir_Heater',t:'aIn',v:14,p:1,egu:'%',f:'heat'},{n:'Reservoir_SP',t:'aOut',v:4.2,p:3,egu:'K',drvh:300,drvl:0},{n:'Coldhead_TI',t:'aIn',v:3.12,p:3,egu:'K',f:'walk',a:.01},{n:'Reservoir_Mode',t:'mbbOut',v:1,ch:['Off','Closed Loop','Zone','Open Loop']}]},
  {n:'ioc_load',hw:false,auto:true,pv:[{n:'TOTAL_IOC_CPU',t:'aIn',v:3,p:1,egu:'%',f:'cpu'},{n:'TOTAL_IOC_MEM',t:'aIn',v:190,p:0,egu:'MB',f:'mem'},{n:'IOC_COUNT',t:'longIn',v:3,p:0,f:'count'}]},
  {n:'mks937b',drv:'MKS937B',ip:'192.0.2.30',auto:false,pv:[{n:'OVC_CC_PI',t:'aIn',v:4.1e-7,x:1,egu:'mbar',f:'rel'},{n:'OVC_Pirani_PI',t:'aIn',v:1.2e-3,x:1,egu:'mbar',f:'rel'}]}
 ];
@@ -1071,7 +1076,9 @@ lakeshore_336:`lakeshore_336:
     - Reservoir     # loop: Reservoir_TI, Reservoir_SP, heater...
     - None
     - Coldhead_TI   # readback only
-    - None`,
+    - None
+  records:
+    Reservoir_TI: {HIHI: 290, HIGH: 250, LOW: 2, LOLO: 1}`,
 mks937b:`mks937b:
   module: 'devices.instruments.mks937b'
   autostart: False
@@ -1114,7 +1121,7 @@ const BLK={
  loop:['Reservoir loop: ls336_compact.bob','The template for one Lakeshore 336 control loop: temperature, setpoint, heater and mode. Its Details… button opens subpanels/ls336.bob with the same macros, for heater range, manual output and PID gains.','ls336_compact.bob',[['CH','Reservoir'],['LABEL','Reservoir loop']],['_TI','_SP','_Heater','_Mode'].map(s=>'$(P):$(CH)'+s)],
  sub:['Subpanel: ls336.bob','Opened by the Details… button. Widget macros pass through to the new display, so it shows the same loop with no extra setup.','<action type="open_display">\n  <file>$(GUI)/subpanels/ls336.bob</file>\n  <target>window</target>\n</action>',[],['_TI','_SP','_Heater','_Mode','_Range','_Manual','_kP','_kI','_kD'].map(s=>'$(P):$(CH)'+s)],
  'rb-cold':['Coldhead: readback.bob','The generic single-value block, for any driver whose PVs are named exactly as listed in channels: ls218, lm500, mks937b, tpg_26x, dat8018 and others.','readback.bob',[['CH','Coldhead_TI'],['LABEL','Coldhead']],['$(P):$(CH)']],
- 'rb-outlet':['Outlet: readback.bob','The same template as the other readbacks; only the macros differ. The border turns orange or red when the PV is in a MINOR or MAJOR alarm, from the limits in settings.yaml.','readback.bob',[['CH','Outlet_PI'],['LABEL','Outlet']],['$(P):$(CH)']],
+ 'rb-outlet':['Outlet: readback.bob','The same template as the other readbacks; only the macros differ. The border flashes orange or red when the PV is in a MINOR or MAJOR alarm, from the limits in settings.yaml.','readback.bob',[['CH','Outlet_PI'],['LABEL','Outlet']],['$(P):$(CH)']],
  'rb-ovc':['OVC: readback.bob','The TPG 262’s second gauge, from the same pfeiffer_26x IOC.','readback.bob',[['CH','OVC_PI'],['LABEL','OVC']],['$(P):$(CH)']],
  'rb-cc':['Cold cathode: readback.bob','Served by the mks937b IOC, which has autostart: False. Until it runs, Phoebus shows the widget as disconnected. Set it to Run in the IOC panel.','readback.bob',[['CH','OVC_CC_PI'],['LABEL','Cold cathode']],['$(P):$(CH)']],
  chart:['Strip chart','A standard Phoebus widget, not a template: list the PVs as traces. For history beyond the screen, the archiver IOC writes daily CSV files and the archive viewer plots them.','<widget type="stripchart" version="2.1.0">\n  <traces>\n    <trace><y_pv>$(P):Reservoir_TI</y_pv></trace>\n    <trace><y_pv>$(P):Reservoir_SP</y_pv></trace>\n  </traces>\n</widget>',[],['$(P):Reservoir_TI','$(P):Reservoir_SP']],
