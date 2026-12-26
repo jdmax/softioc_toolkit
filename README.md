@@ -305,6 +305,10 @@ deployment can use it. Add a matching `devices/instruments/examples/<driver>.yam
 the tests (below). Only drivers that make no sense outside one deployment belong in that
 deployment's `local_devices/`.
 
+An LLM can do much of this work. Give it the instrument's manual and this repository, and it
+can usually write a working driver by following the existing ones. Check the commands and
+units against the manual, and test the driver on the instrument before relying on it.
+
 ## Logic IOCs
 
 Two IOCs in `devices/logic/` don't talk to hardware. Both are optional.
